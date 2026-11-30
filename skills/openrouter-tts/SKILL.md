@@ -64,7 +64,7 @@ The speech models endpoint (`GET /api/v1/audio/speech/models`, no auth needed) l
 ```bash
 # Models + their speech parameters
 curl -sS "https://openrouter.ai/api/v1/audio/speech/models" \
-  | jq '.data[] | {id, name, params: .output_modalities[0].supported_parameters}'
+  | jq '.data[] | {id, name, params: .output_modalities[0].supported_parameters, languages: .output_modalities[0].languages}'
 
 # Just the voices for a specific model
 curl -sS "https://openrouter.ai/api/v1/audio/speech/models/elevenlabs/eleven-v3" \
@@ -77,6 +77,8 @@ Each model's speech `output_modalities` entry carries `supported_parameters`, me
 - `response_format` — enum of output formats the model can return.
 - `speed` — `{ "type": "range", "min", "max" }` when a range is published. Missing doesn't always mean `speed` is ignored.
 - `instructions` — present when the model accepts free-text delivery instructions.
+
+Next to `supported_parameters`, the speech entry may also carry `languages`: BCP 47 tags the provider documents (e.g. `["en", "hi", "pt-BR"]`). On the model it's the union across endpoints, and it's missing when any endpoint lists none. It isn't a request field — each model picks the language from the text, the voice, or a provider option.
 
 To pin a request to providers that support your voice and format, use `provider.only` / `provider.ignore` (see Provider routing); `provider.order` is only a preference.
 
