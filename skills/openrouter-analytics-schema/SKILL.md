@@ -12,7 +12,7 @@ Discover what analytics data is available for querying. The meta endpoint return
 
 - An OpenRouter **management key**. Management keys are separate from regular API keys — get one at https://openrouter.ai/settings/management-keys
 - Pass it via `--api-key <key>` or set the `OPENROUTER_API_KEY` environment variable
-- A **Custom** management key must be organization-scoped and hold `analytics:view`; workspace-scoped keys need base Read Only or Read Write access
+- A **Custom** management key must be account-level (organization or personal, not workspace-scoped) and hold `analytics:view`; workspace-scoped keys need base Read Only or Read Write access
 
 ## Discovery Endpoint
 
@@ -82,8 +82,8 @@ Exceeding a cap returns 400 with the applicable maximum in the message, not a tr
 - `response_cached_count` — count of responses served from cache (31-day limit)
 
 **Cost metrics** (how much money):
-- `total_usage` — total cost in USD, including BYOK inference cost (up to 367 days). Computed as `sum(usage) + sum(byok_usage_inference)` so it reflects true spend for both credits and BYOK users.
-- `byok_usage` — BYOK (bring your own key) inference cost in USD (up to 367 days)
+- `total_usage` — total cost in USD, including BYOK inference cost (up to 367 days). Computed as `credits_usage` + `byok_usage` so it reflects true spend for both credits and BYOK users. Including a raw-only metric (such as `p50_throughput`) or generations-only dimension moves the query to raw generations, where `byok_usage` and `total_usage` omit external inference cost for rows without a provider key ID (such as on-prem gateway traffic).
+- `byok_usage` — BYOK (bring your own key) inference cost in USD, computed from token counts and configured prices rather than the provider invoice (up to 367 days; same raw-generations caveat as `total_usage`)
 - `credits_usage` — all charges billed to OpenRouter credits in USD, including BYOK platform fees (up to 367 days)
 - `openrouter_usage` — non-BYOK inference spend in USD; excludes requests made with user-provided keys (31-day limit)
 - `byok_fees` — BYOK platform fees in USD; the platform fee portion of `credits_usage` charged on BYOK requests (31-day limit). `credits_usage` includes both non-BYOK inference charges and these BYOK platform fees.
