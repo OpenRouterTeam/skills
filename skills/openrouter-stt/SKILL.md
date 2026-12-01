@@ -7,7 +7,7 @@ description: Transcribe speech to text using OpenRouter's speech-to-text API. Us
 
 Transcribe audio via `POST /api/v1/audio/transcriptions` using `curl`. Requires `OPENROUTER_API_KEY` (get one at https://openrouter.ai/keys). If unset, stop and ask.
 
-**This endpoint is not OpenAI-compatible.** The body is JSON with base64 audio under `input_audio: { data, format }` — not `multipart/form-data` with a `file` field the way OpenAI's `/v1/audio/transcriptions` works. Do not point the OpenAI SDK at this endpoint; it will send the wrong shape. Use `curl`, `fetch`, or `requests` directly.
+This skill sends JSON with base64 audio under `input_audio: { data, format }`. The endpoint also accepts OpenAI-style `multipart/form-data` (a `file` field, 25 MB cap), so the official OpenAI SDKs work with `base_url="https://openrouter.ai/api/v1"`. In multipart, repeat `keyterms[]` once per term, send `trace` as one JSON-encoded text part, and on providers that support it send `source_url` (a public http(s) URL the provider downloads) instead of `file` — exactly one of the two. Prefer base64 JSON for files past 25 MB on OpenAI and Groq models; other providers reject base64 JSON past the multipart cap.
 
 ## One call, JSON back
 
@@ -80,12 +80,26 @@ rm -f "$BODY" "$PAYLOAD"
 
 ## Discovering STT models
 
-Filter the models endpoint by output modality to list transcription models.
+The transcription models endpoint (`GET /api/v1/audio/transcriptions/models`, no auth needed) lists the public speech-to-text catalog with the parameters each model accepts. `GET /api/v1/audio/transcriptions/models/{author}/{slug}` reads one model and returns `404` for a slug that isn't a public transcription model. Private or hidden models and disabled or BYOK-only endpoints are excluded, so a model missing here can still be available to your account.
 
 ```bash
-curl -sS "https://openrouter.ai/api/v1/models?output_modalities=transcription" \
-  | jq '.data[] | {id, name, pricing}'
+# Models + their transcription parameters
+curl -sS "https://openrouter.ai/api/v1/audio/transcriptions/models" \
+  | jq '.data[] | {id, name, params: .output_modalities[0].supported_parameters}'
+
+# Per-provider capabilities for one model
+curl -sS "https://openrouter.ai/api/v1/audio/transcriptions/models/openai/whisper-large-v3" \
+  | jq '.endpoints[] | {provider_slug, params: .output_modalities[0].supported_parameters}'
 ```
+
+Each model's `transcription` entry in `output_modalities` carries `supported_parameters`, merged across every endpoint that serves it; the `endpoints` array carries each provider's own (`provider_name`, `provider_slug`, `input_modalities`, `output_modalities`):
+
+- `response_format` — enum of accepted formats (`["json"]`, or `["json", "verbose_json"]` when timestamps are supported).
+- `timestamp_granularities` — present as an array descriptor (`word`, `segment`) when the endpoint honors `timestamp_granularities`.
+- `diarize` — `{ "type": "boolean" }` when the endpoint supports speaker diarization.
+- `keyterms` — `{ "type": "array", "max_items": <n> }` when the endpoint supports `keyterms`, showing the endpoint's term limit.
+
+`/api/v1/models?output_modalities=transcription` still lists transcription models with pricing in the general catalog, while `/api/v1/audio/transcriptions/models` is the canonical source for per-endpoint STT capabilities.
 
 Models are provider-namespaced — use the full slug (`google/chirp-3`, `openai/whisper-1`, `openai/whisper-large-v3`), not the short name.
 
@@ -93,12 +107,15 @@ Models are provider-namespaced — use the full slug (`google/chirp-3`, `openai/
 
 | Field                | Required | Notes                                                                                                     |
 | -------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
-| `model`              | yes      | Full model slug from `/api/v1/models?output_modalities=transcription`.                                    |
+| `model`              | yes      | Full model slug from `/api/v1/audio/transcriptions/models` (or `/api/v1/models?output_modalities=transcription`). |
 | `input_audio.data`   | yes      | Base64-encoded raw audio bytes. **Not** a data URI — just the base64 payload, no `data:audio/...;base64,` prefix. |
 | `input_audio.format` | yes      | `wav`, `mp3`, `flac`, `m4a`, `ogg`, `webm`, or `aac`. Must match the actual bytes. Support varies by provider. |
 | `language`           | no       | ISO-639-1 code (`en`, `ja`, `fr`). Auto-detected if omitted.                                              |
+| `prompt`             | no       | Context to guide transcription (domain vocabulary, a previous segment). Only some providers honor it — see below. |
 | `temperature`        | no       | 0–1. Lower is more deterministic.                                                                         |
-| `provider`           | no       | Provider passthrough — see below.                                                                         |
+| `keyterms`           | no       | Array of domain terms, names, or phrases to bias recognition toward (up to 1000 terms, 1–100 chars each). Only some providers support it — see below. |
+| `diarize`            | no       | `true` labels each word with its speaker (`speaker`, plus `speaker_label` when the provider returns one) on the `words` array. Requires `response_format: "verbose_json"` (a `json` request is rejected with a 400) and adds word timestamps on its own. Only some providers support it (400 otherwise); providers may charge extra. |
+| `provider`           | no       | Provider routing preferences and passthrough — see below.                                                 |
 
 ### Picking an audio format
 
@@ -108,9 +125,51 @@ Models are provider-namespaced — use the full slug (`google/chirp-3`, `openai/
 
 The `format` field must match the actual container/codec of the bytes. A file saved as `.wav` that is actually mp3 will be rejected or mis-decoded. When in doubt, confirm with `ffprobe <file>`.
 
+### Boosting vocabulary with `keyterms`
+
+`keyterms` is the provider-agnostic way to hint names, jargon, or product terms. OpenRouter maps it to each provider's native field (a keyword/keyterm list or a vocabulary prompt), so you don't need per-provider passthrough for this.
+
+```json
+{
+  "model": "openai/whisper-large-v3",
+  "input_audio": { "data": "UklGRiQA...", "format": "wav" },
+  "keyterms": ["OpenRouter", "Scribe", "PKCE"]
+}
+```
+
+- If the selected model cannot use keyterms, the request is rejected with a 400 rather than silently ignored — drop `keyterms` or pick another model/provider.
+- Providers may enforce stricter limits (fewer terms, shorter terms, restricted characters) and return a 400 naming the problem; some charge extra when keyterms are sent.
+- An empty array is treated as absent.
+- When `keyterms` is non-empty it takes precedence over the equivalent field in `provider.options.<slug>`.
+
+### Context with `prompt`
+
+`prompt` is a top-level string (or multipart text field) that gives the model context; it is not an instruction to rewrite the transcript, and the output may be identical with or without it.
+
+| Provider | Behavior |
+| --- | --- |
+| OpenAI, Azure OpenAI, Groq, Together | Forwarded as `prompt` (not supported by OpenAI `gpt-4o-transcribe-diarize`) |
+| Alibaba | Mapped to the system message |
+| AssemblyAI | Mapped to `config.prompt` only on endpoints with prompted pricing (billed at that rate); otherwise ignored. AssemblyAI ignores `language` when a prompt is applied |
+| Others | Ignored — use `keyterms` where supported |
+
+Canonical `prompt` takes precedence over provider-specific prompt options (e.g. `provider.options.groq.prompt`, `provider.options.alibaba.system_prompt`, `provider.options.assemblyai.prompt`), and an empty string clears them. Provider limits still apply (Groq 224 tokens, AssemblyAI 6000 characters).
+
+## Provider routing
+
+`provider` accepts the same routing preferences as chat completions: `order` (provider slugs to try in order), `only` (allowlist), `ignore` (denylist), and `allow_fallbacks` (default `true`; set `false` to fail instead of falling back to providers outside `order`). Data-policy preferences `zdr` and `data_collection` are also accepted.
+
+```json
+{
+  "model": "openai/whisper-large-v3",
+  "input_audio": { "data": "UklGRiQA...", "format": "wav" },
+  "provider": { "order": ["groq"], "allow_fallbacks": false }
+}
+```
+
 ## Provider-specific options
 
-Provider passthrough goes under `provider.options.<slug>` and is only forwarded when that provider handles the request. Example — Groq's `prompt` for vocabulary hinting:
+Provider passthrough goes under `provider.options.<slug>` and is only forwarded when that provider handles the request. Example — a Groq passthrough option (prefer the top-level `prompt` above for context hints; it overrides `provider.options.groq.prompt`):
 
 ```json
 {
