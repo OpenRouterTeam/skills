@@ -80,12 +80,26 @@ rm -f "$BODY" "$PAYLOAD"
 
 ## Discovering STT models
 
-Filter the models endpoint by output modality to list transcription models.
+The transcription models endpoint (`GET /api/v1/audio/transcriptions/models`, no auth needed) lists the public speech-to-text catalog with the parameters each model accepts. `GET /api/v1/audio/transcriptions/models/{author}/{slug}` reads one model and returns `404` for a slug that isn't a public transcription model. Private or hidden models and disabled or BYOK-only endpoints are excluded, so a model missing here can still be available to your account.
 
 ```bash
-curl -sS "https://openrouter.ai/api/v1/models?output_modalities=transcription" \
-  | jq '.data[] | {id, name, pricing}'
+# Models + their transcription parameters
+curl -sS "https://openrouter.ai/api/v1/audio/transcriptions/models" \
+  | jq '.data[] | {id, name, params: .output_modalities[0].supported_parameters}'
+
+# Per-provider capabilities for one model
+curl -sS "https://openrouter.ai/api/v1/audio/transcriptions/models/openai/whisper-large-v3" \
+  | jq '.endpoints[] | {provider_slug, params: .output_modalities[0].supported_parameters}'
 ```
+
+Each model's `transcription` entry in `output_modalities` carries `supported_parameters`, merged across every endpoint that serves it; the `endpoints` array carries each provider's own (`provider_name`, `provider_slug`, `input_modalities`, `output_modalities`):
+
+- `response_format` — enum of accepted formats (`["json"]`, or `["json", "verbose_json"]` when timestamps are supported).
+- `timestamp_granularities` — present as an array descriptor (`word`, `segment`) when the endpoint honors `timestamp_granularities`.
+- `diarize` — `{ "type": "boolean" }` when the endpoint supports speaker diarization.
+- `keyterms` — `{ "type": "array", "max_items": <n> }` when the endpoint supports `keyterms`, showing the endpoint's term limit.
+
+`/api/v1/models?output_modalities=transcription` still lists transcription models with pricing in the general catalog, while `/api/v1/audio/transcriptions/models` is the canonical source for per-endpoint STT capabilities.
 
 Models are provider-namespaced — use the full slug (`google/chirp-3`, `openai/whisper-1`, `openai/whisper-large-v3`), not the short name.
 
@@ -93,7 +107,7 @@ Models are provider-namespaced — use the full slug (`google/chirp-3`, `openai/
 
 | Field                | Required | Notes                                                                                                     |
 | -------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
-| `model`              | yes      | Full model slug from `/api/v1/models?output_modalities=transcription`.                                    |
+| `model`              | yes      | Full model slug from `/api/v1/audio/transcriptions/models` (or `/api/v1/models?output_modalities=transcription`). |
 | `input_audio.data`   | yes      | Base64-encoded raw audio bytes. **Not** a data URI — just the base64 payload, no `data:audio/...;base64,` prefix. |
 | `input_audio.format` | yes      | `wav`, `mp3`, `flac`, `m4a`, `ogg`, `webm`, or `aac`. Must match the actual bytes. Support varies by provider. |
 | `language`           | no       | ISO-639-1 code (`en`, `ja`, `fr`). Auto-detected if omitted.                                              |

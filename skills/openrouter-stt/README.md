@@ -25,7 +25,7 @@ See [SKILL.md](SKILL.md) for the full reference, including:
 
 - Why this endpoint is **not** OpenAI-compatible (base64 JSON body, not `multipart/form-data`)
 - A drop-in bash script that base64-encodes audio, posts JSON, and extracts the transcript
-- Discovering STT models via `/api/v1/models?output_modalities=transcription`
+- Discovering STT models and per-endpoint capabilities via `/api/v1/audio/transcriptions/models`
 - Audio format guidance (`wav`, `mp3`, `flac`, `m4a`, `ogg`, `webm`, `aac`) and avoiding format/bytes mismatch
 - Provider routing (`provider.order` / `only` / `ignore` / `allow_fallbacks`)
 - Context hints with the top-level `prompt` field (OpenAI, Azure, Groq, Together, Alibaba, AssemblyAI)
