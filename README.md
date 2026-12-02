@@ -77,6 +77,7 @@ Skills are contextual and auto-loaded based on your conversation. When a request
 | [openrouter-generations](skills/openrouter-generations/README.md) | Inspecting individual OpenRouter generations — request metadata (cost, latency, tokens, model, provider routing) and stored prompt/completion content |
 | [spawn-ori-eval](skills/spawn-ori-eval/README.md) | Delegating model evals to [Ori](https://openrouter.ai/ori/code) — spawning a headless Ori run so the eval is authored and graded on a pinned harness and model, then relaying the ranked results |
 | [install-ori-harness](skills/install-ori-harness/README.md) | Installing Ori and running an existing coding agent through OpenRouter with OAuth, model selection, upgrades, and setup verification |
+| [web-design](skills/web-design/README.md) | Designing and building landing pages or UI sections with curated `DESIGN.md` references from OpenDesignMD and a multi-model OpenRouter MCP workflow (copy, layout, bespoke visuals, and a multi-model variations switcher) |
 
 ## Environment
 
