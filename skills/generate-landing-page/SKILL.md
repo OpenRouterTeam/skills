@@ -1,5 +1,5 @@
 ---
-name: web-design
+name: generate-landing-page
 description: Design and build a landing page or website section using curated DESIGN.md references from OpenDesignMD and a multi-model OpenRouter MCP workflow (Gemini 4 Neon for copy, Claude Fable 5.2 for layout/UI, image generation for bespoke visuals, and a multi-model variations switcher with exact cost reporting).
 ---
 

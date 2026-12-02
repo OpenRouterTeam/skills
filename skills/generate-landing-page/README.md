@@ -1,4 +1,4 @@
-# web-design
+# generate-landing-page
 
 Design and build landing pages or website sections using curated `DESIGN.md` references from [OpenDesignMD](https://opendesignmd.com) and a multi-model OpenRouter MCP workflow.
 
@@ -7,12 +7,12 @@ Design and build landing pages or website sections using curated `DESIGN.md` ref
 With the [GitHub CLI](https://cli.github.com/) (v2.90.0+):
 
 ```bash
-gh skill install OpenRouterTeam/skills web-design
+gh skill install OpenRouterTeam/skills generate-landing-page
 ```
 
 Works with Claude Code, Cursor, Codex, OpenCode, Gemini CLI, Windsurf, and [many more agents](https://cli.github.com/manual/gh_skill_install). Add `--scope user` to install across every project for your current agent, or `--agent claude-code` to target a specific agent.
 
-For other install methods (Claude Code plugin marketplace, Cursor Rules, OpenRouter MCP `/web-design` prompt, etc.) see the [root README](../../README.md#installing).
+For other install methods (Claude Code plugin marketplace, Cursor Rules, OpenRouter MCP `/generate-landing-page` prompt, etc.) see the [root README](../../README.md#installing).
 
 ## What it covers
 
