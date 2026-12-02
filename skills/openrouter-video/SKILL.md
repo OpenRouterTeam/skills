@@ -11,10 +11,10 @@ Generate videos via OpenRouter's async `POST /api/v1/videos` using `curl` + `jq`
 
 Video generation is async: submit → poll → download. A single request can't return the video because generation takes 30s–a few minutes. Tell the user the job was submitted so they know the delay is expected.
 
-1. `POST /api/v1/videos` → `{ id, polling_url, status: "pending" }`
+1. `POST /api/v1/videos` → `{ id, polling_url, status: "pending" }` (`polling_url` is an absolute URL on the job's regional OpenRouter host — use it as returned instead of rebuilding from `id`)
 2. `GET <polling_url>` every ~30s until `status` is `completed` (terminal failures: `failed`, `cancelled`, `expired` — surface the `error` field verbatim)
    - While the job is in flight the response may also carry `status_detail` (`submitting` / `queued_at_provider` under `pending`, `generating` / `finalizing` under `in_progress`) and `progress` (0–100, only while `generating` and only for providers that report it). Both are optional and absent once the job finishes — show them to the user, but decide completion from `status` alone.
-3. `GET /api/v1/videos/{id}/content?index=0` **with the auth header** → MP4 bytes
+3. `GET <unsigned_urls[0]>` as returned **with the auth header** and redirects disabled → MP4 bytes. Both `polling_url` and `unsigned_urls` point at the job's regional host (`https://openrouter.ai`, `https://eu.openrouter.ai`, or `https://us.openrouter.ai`), so verify each URL matches your configured OpenRouter origin before attaching `Authorization: Bearer`. If you use a signed link from `urls` instead, follow its redirect without sending your API key.
 
 ## Pick parameters from the models endpoint, don't guess
 
@@ -33,6 +33,12 @@ Fields on each model worth knowing: `supported_resolutions`, `supported_aspect_r
 #!/usr/bin/env bash
 set -euo pipefail
 
+API_ORIGIN="${OPENROUTER_API_ORIGIN:-https://openrouter.ai}"
+case "$API_ORIGIN" in
+  https://openrouter.ai|https://eu.openrouter.ai|https://us.openrouter.ai) ;;
+  *) echo "Invalid OpenRouter API origin: $API_ORIGIN" >&2; exit 1 ;;
+esac
+
 PROMPT="a golden retriever playing fetch on a sunny beach"
 MODEL="google/veo-3.1"
 OUTPUT="video-$(date +%Y%m%d-%H%M%S).mp4"
@@ -41,17 +47,21 @@ OUTPUT="video-$(date +%Y%m%d-%H%M%S).mp4"
 payload=$(jq -n --arg model "$MODEL" --arg prompt "$PROMPT" \
   '{model: $model, prompt: $prompt}')
 
-submit=$(curl -sS -X POST https://openrouter.ai/api/v1/videos \
+submit=$(curl -fsS -X POST "$API_ORIGIN/api/v1/videos" \
   -H "Authorization: Bearer $OPENROUTER_API_KEY" \
   -H "Content-Type: application/json" \
   -d "$payload")
 
-poll_url=$(echo "$submit" | jq -r '.polling_url')
+poll_url=$(echo "$submit" | jq -er '.polling_url')
+case "$poll_url" in
+  "$API_ORIGIN"/api/v1/videos/*) ;;
+  *) echo "Unexpected polling_url origin: $poll_url" >&2; exit 1 ;;
+esac
 echo "Submitted $(echo "$submit" | jq -r '.id')" >&2
 
 while :; do
   sleep 30
-  resp=$(curl -sS "$poll_url" -H "Authorization: Bearer $OPENROUTER_API_KEY")
+  resp=$(curl -fsS "$poll_url" -H "Authorization: Bearer $OPENROUTER_API_KEY")
   # Avoid the name `status` — zsh treats it as read-only.
   st=$(echo "$resp" | jq -r '.status')
   echo "Status: $st $(echo "$resp" | jq -r '[.status_detail, (.progress | if . then "\(.)%" else empty end)] | map(select(.)) | join(" ")')" >&2
@@ -63,7 +73,12 @@ while :; do
   esac
 done
 
-curl -sS -L "$(echo "$resp" | jq -r '.unsigned_urls[0]')" \
+content_url=$(echo "$resp" | jq -er '.unsigned_urls[0]')
+case "$content_url" in
+  "$API_ORIGIN"/api/v1/videos/*) ;;
+  *) echo "Unexpected content URL origin: $content_url" >&2; exit 1 ;;
+esac
+curl -fsS "$content_url" \
   -H "Authorization: Bearer $OPENROUTER_API_KEY" \
   --output "$OUTPUT"
 
@@ -87,7 +102,7 @@ Required: `model`, `prompt` (a blank or whitespace-only prompt is rejected). Com
 - `provider.data_collection` (`allow` default, or `deny`) — `deny` excludes endpoints that train on your data, but not endpoints that retain prompts. `provider.zdr: true` is accepted but no video endpoint currently offers Zero Data Retention, so it fails routing (no job is started).
 - `provider.options.<slug>.<key>` — provider passthrough (Google Veo nests keys in `parameters`), see below.
 
-Image `url` can be a public `https://` URL or a local-file data URL: `MIME=image/png; B64=$(base64 < file.png | tr -d '\n'); url="data:${MIME};base64,${B64}"`.
+Image `url` can be a public `https://` URL or a local-file data URL: `MIME=image/png; B64=$(base64 < file.png | tr -d '\n'); url="data:${MIME};base64,${B64}"`. `bytedance/seedance-2.0` and `bytedance/seedance-2.5` reject reference or frame images and videos of real people; on OpenRouter's BytePlus account, a face generated with `bytedance-seed/seedream-5-5` or `bytedance-seed/seedream-5-0-lite` and sent unmodified as a data URL within 30 days is accepted (`seedream-4.5` and cross-account BYOK images do not qualify).
 
 ## Provider passthrough
 
