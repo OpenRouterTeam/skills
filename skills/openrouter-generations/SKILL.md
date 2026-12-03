@@ -46,7 +46,7 @@ npx tsx get-generation.ts --id gen-1234567890 --json
 
 - **Model & routing**: `model`, `provider_name`, `router`, `service_tier`
 - **Tokens**: `tokens_prompt`, `tokens_completion`, `native_tokens_reasoning`, `native_tokens_cached`
-- **Cost**: `total_cost`, `usage`, `upstream_inference_cost`, `cache_discount`
+- **Cost**: `total_cost`, `usage`, `upstream_inference_cost`, `cache_discount`, `billed_duration_ms` (duration-metered generations only)
 - **Performance**: `latency`, `generation_time`, `moderation_latency`
 - **Status**: `finish_reason`, `streamed`, `cancelled`, `is_byok`
 - **Context**: `created_at`, `app_id`, `external_user`, `session_id`, `request_id`
@@ -189,7 +189,7 @@ If you have a `request_id` or `session_id` from one generation, you can find rel
 |--------|---------|
 | 401 | Invalid or missing API key |
 | 403 | You don't have access to this generation (belongs to another user) |
-| 404 | Generation ID not found |
+| 404 | Generation ID not found, or not visible to this key — a workspace-scoped key only reads generations in its own workspace (and only its creator's own rows when the creator is limited to their own activity) |
 | 429 | Rate limited — wait and retry |
 | 500 | Server error — retry |
 | 502 | Upstream failure — retry |
@@ -212,6 +212,7 @@ If you have a `request_id` or `session_id` from one generation, you can find rel
 | `usage` | number | Usage amount in USD |
 | `upstream_inference_cost` | number\|null | Provider's cost in USD |
 | `cache_discount` | number\|null | Discount from caching |
+| `billed_duration_ms` | int\|null | Billed duration in ms for duration-metered generations; `null` otherwise |
 | `latency` | number\|null | Total latency in ms |
 | `generation_time` | number\|null | Model generation time in ms |
 | `moderation_latency` | number\|null | Moderation check time in ms |
