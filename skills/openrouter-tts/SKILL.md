@@ -20,6 +20,23 @@ Two response headers are worth keeping:
 
 Set `"output_delivery": "url"` (default `stream`) to have OpenRouter store the audio and return JSON instead of bytes: `{"url": "https://openrouter.ai/api/v1/audio/speech/media/...", "expires_at": 1748458800, "media_type": "audio/mpeg"}`. `response_format` still picks the codec. The URL is a bearer link — anyone holding it can download the audio until `expires_at` (Unix seconds, up to 24 hours after storage) — and the stored copy is deleted within the following day. When zero-data-retention applies (account settings, guardrails, `provider.zdr: true`, or a ZDR endpoint) or the request has no workspace, the request silently falls back to streaming raw bytes, so branch on the response `Content-Type` (`application/json` vs `audio/*`) rather than assuming JSON. If OpenRouter cannot store the audio or create the signed URL, audio up to 10 MiB (10,485,760 bytes) is returned as raw bytes instead; larger audio returns a `502` error.
 
+### Word and character timestamps (`timestamp_granularities`)
+
+Set `"timestamp_granularities": ["word"]` (and/or `"character"`) to get the time each word or character is spoken, e.g. for subtitles or text highlighting. Unlike `/api/v1/audio/transcriptions`, `segment` is not accepted here. When set, the response is always `application/json`, sent once the whole clip is generated (not streamed):
+
+```json
+{
+  "audio": "<base64 audio>",
+  "media_type": "audio/mpeg",
+  "words": [{ "text": "Hello", "start": 0, "end": 0.42 }],
+  "characters": [{ "text": "H", "start": 0, "end": 0.06 }]
+}
+```
+
+`start` / `end` are seconds from the start of the audio, and only the requested arrays are returned. With `output_delivery: "url"` the JSON is `{url, expires_at, media_type}` plus the same arrays; if a signed URL cannot be issued (ZDR, no workspace, storage failure) it falls back to the inline JSON above, so timings are never dropped. Timed audio is capped at 10 MiB.
+
+Support is per endpoint: the speech models API lists it under `supported_parameters.timestamp_granularities`. If no endpoint returns every requested granularity, the request fails with `404` before any provider call; a provider that returns no timings or unplayable audio yields `502`. Neither is billed.
+
 ## Drop-in workflow
 
 ```bash
@@ -93,8 +110,9 @@ Voices are provider-namespaced: OpenAI uses short names (`alloy`, `nova`), Voxtr
 | `model`           | yes      | TTS model slug (e.g. `openai/gpt-4o-mini-tts-2025-12-15`, `mistralai/voxtral-mini-tts-2603`).                     |
 | `input`           | yes      | The text to synthesize.                                                                                           |
 | `voice`           | yes      | Voice identifier. Look up the exact set for your model in its `voice` parameter on the speech models endpoint (see the discovery section above). Voices are provider-namespaced — e.g. `alloy` is an OpenAI voice and will not work on Voxtral or Kokoro. |
-| `response_format` | no       | `mp3` or `pcm`. Default is `pcm`. **Set this explicitly** — the default is usually not what a user wants to save. |
+| `response_format` | no       | `mp3` or `pcm`. Default is `pcm` (or `mp3` when `timestamp_granularities` is nonempty). **Set this explicitly** — the default is usually not what a user wants to save. |
 | `output_delivery` | no       | `stream` (default) returns raw audio bytes; `url` returns JSON with a signed 24-hour download `url`, `expires_at`, and `media_type` (falls back to bytes under ZDR). |
+| `timestamp_granularities` | no | Opt-in array of `word` and/or `character`. When set, the response is JSON with timing arrays instead of raw bytes — see below. |
 | `speed`           | no       | Playback multiplier (e.g. `1.25`). Honored by OpenAI TTS. Other providers may accept and ignore it, or reject unknown fields — check the provider's behavior if it matters. |
 | `provider`        | no       | Provider routing preferences and passthrough — see below.                                                         |
 
