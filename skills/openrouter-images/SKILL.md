@@ -82,6 +82,8 @@ Modify an existing image with a text prompt. The source image is sent as an imag
 
 Models that accept references advertise `supported_parameters.input_references` with an allowed `min` and `max` count (up to 16 globally, narrowed per model); `min: 1` marks an edit-only model that requires a source image. List them with `curl -s https://openrouter.ai/api/v1/images/models | jq '[.data[] | select(.supported_parameters.input_references != null) | {id, input_references: .supported_parameters.input_references}]'`. Reference entries take no `bbox` placement parameter — describe placement in the prompt.
 
+`prompt` is required by every model except image-only tools such as background removal (Recraft), which take exactly one image in `input_references` and no prompt; sending a prompt or any sizing field (`size`, `aspect_ratio`, `resolution`) to those returns a `400`. `edit.ts` always sends a prompt, so call `POST /api/v1/images` directly with just `model` and `input_references` for them.
+
 ```bash
 cd <skill-path>/scripts && npx tsx edit.ts photo.png "make the sky purple"
 cd <skill-path>/scripts && npx tsx edit.ts avatar.jpg "add a party hat" --output avatar-hat.png
