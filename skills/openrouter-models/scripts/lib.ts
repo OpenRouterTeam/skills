@@ -56,6 +56,7 @@ export function formatModel(m: any) {
     top_provider: m.top_provider,
     per_request_limits: m.per_request_limits,
     supported_parameters: m.supported_parameters,
+    ...(typeof m.is_open_weight === "boolean" ? { is_open_weight: m.is_open_weight } : {}),
     ...(m.expiration_date ? { expiration_date: m.expiration_date } : {}),
   };
 }

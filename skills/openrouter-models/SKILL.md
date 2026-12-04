@@ -212,6 +212,7 @@ A subset of the raw API fields — the scripts run `formatModel()` which drops `
 | `context_length` | Max total tokens (input + output) |
 | `top_provider.max_completion_tokens` | Max output tokens from the best provider |
 | `top_provider.is_moderated` | Whether content moderation is applied |
+| `is_open_weight` | Whether the model has publicly released weights. Presets report `true` only when every listed model is open-weight; routing presets report `false`. May be absent during rollout |
 | `per_request_limits` | Per-request token limits (when non-null) |
 | `supported_parameters` | API parameters the model accepts (e.g., `tools`, `structured_outputs`, `reasoning`, `web_search_options`) |
 | `endpoints` (model list) | Request API paths that serve the model (e.g. `/api/v1/chat/completions`, `/api/v1/images`) |
