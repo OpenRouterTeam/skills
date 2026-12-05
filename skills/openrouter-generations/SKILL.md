@@ -52,6 +52,8 @@ npx tsx get-generation.ts --id gen-1234567890 --json
 - **Context**: `created_at`, `app_id`, `external_user`, `session_id`, `request_id`
 - **Provider chain**: `provider_responses` array showing fallback attempts with per-provider latency and status
 
+For a request that used server tools (e.g. web search, subagents, advisor), the returned `gen-` ID is the root of several internal turns. Looking it up returns the whole request rolled up: tokens and cost summed across every turn, the caller-facing `finish_reason` (a final error wins, otherwise an earlier truncation is reported over a later clean turn), and BYOK attribution from the last turn.
+
 ### 2. Get generation content
 
 Retrieves the stored prompt and completion:
