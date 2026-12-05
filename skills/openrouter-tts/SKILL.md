@@ -33,9 +33,30 @@ Set `"timestamp_granularities": ["word"]` (and/or `"character"`) to get the time
 }
 ```
 
-`start` / `end` are seconds from the start of the audio, and only the requested arrays are returned. With `output_delivery: "url"` the JSON is `{url, expires_at, media_type}` plus the same arrays; if a signed URL cannot be issued (ZDR, no workspace, storage failure) it falls back to the inline JSON above, so timings are never dropped. Timed audio is capped at 10 MiB.
+`start` / `end` are seconds from the start of the audio, and only the requested arrays are returned. With `output_delivery: "url"` the JSON is `{url, expires_at, media_type}` plus the same arrays; if a signed URL cannot be issued (ZDR, no workspace, storage failure) it falls back to the inline JSON above, so timings are never dropped. Buffered timed audio is capped at 10 MiB; use `stream_format: "sse"` (below) for longer clips.
 
 Support is per endpoint: the speech models API lists it under `supported_parameters.timestamp_granularities`. If no endpoint returns every requested granularity, the request fails with `404` before any provider call; a provider that returns no timings or unplayable audio yields `502`. Neither is billed.
+
+### Streaming audio and timings over SSE (`stream_format`)
+
+Set `"stream_format": "sse"` (default `audio`) to receive a `text/event-stream` instead of raw bytes or the buffered JSON envelope. The effective audio type is in the `X-Audio-Media-Type` response header. Each SSE `data:` frame is one JSON object discriminated by `type`:
+
+- `{"type":"speech.audio.delta","audio":"<base64>"}` — decode each delta separately, then concatenate the bytes.
+- `{"type":"speech.timestamps.delta","words":[...],"characters":[...]}` — only when `timestamp_granularities` is nonempty; same `{text, start, end}` entries as above.
+- `{"type":"speech.audio.done","media_type":"audio/mpeg","usage":{"input_characters":42}}` — end of stream.
+- `{"type":"error","error":{"message":"..."}}` — mid-stream failure.
+
+SSE has no 10 MiB cap and cannot be combined with `output_delivery: "url"`. Only endpoints listing `sse` in `supported_parameters.stream_format` on the speech models API are routed to. Generated SDKs type the response as binary audio, so call the HTTP endpoint directly and parse the event stream.
+
+### Splitting a clip into tracks (`separate_tracks`)
+
+Some models (e.g. Seed Audio 1.5) can split one existing audio clip into speech, sound-effect and music tracks instead of generating speech. Send `"separate_tracks": true`, exactly one `input_audio` part in `input_references`, no `voice` or `timestamp_granularities`, and `speed` omitted or `1`; `input` describes the split (e.g. `"all speech in one track, background music in one track"`). The response is always JSON:
+
+```json
+{ "tracks": [{ "type": "speaker", "description": "all speech", "audio": "<base64>", "media_type": "audio/mpeg" }] }
+```
+
+`type` is `speaker`, `sfx`, `bgm`, or `composite`; up to six tracks are returned. With `output_delivery: "url"` each track carries `url` and `expires_at` instead of `audio` (falling back to inline base64 when a signed URL cannot be issued). Audio defaults to `mp3`; output is capped at 10 MiB inline or 32 MiB with URL delivery. Only endpoints listing `separate_tracks` in `supported_parameters` are routed to.
 
 ## Drop-in workflow
 
@@ -113,6 +134,8 @@ Voices are provider-namespaced: OpenAI uses short names (`alloy`, `nova`), Voxtr
 | `response_format` | no       | `mp3` or `pcm`. Default is `pcm` (or `mp3` when `timestamp_granularities` is nonempty). **Set this explicitly** — the default is usually not what a user wants to save. |
 | `output_delivery` | no       | `stream` (default) returns raw audio bytes; `url` returns JSON with a signed 24-hour download `url`, `expires_at`, and `media_type` (falls back to bytes under ZDR). |
 | `timestamp_granularities` | no | Opt-in array of `word` and/or `character`. When set, the response is JSON with timing arrays instead of raw bytes — see below. |
+| `stream_format` | no | `audio` (default) or `sse` for a `text/event-stream` of base64 audio (and timing) deltas — see above. Not combinable with `output_delivery: "url"`. |
+| `separate_tracks` | no | `true` splits the one `input_audio` clip in `input_references` into tracks instead of generating speech — see above. |
 | `speed`           | no       | Playback multiplier (e.g. `1.25`). Honored by OpenAI TTS. Other providers may accept and ignore it, or reject unknown fields — check the provider's behavior if it matters. |
 | `provider`        | no       | Provider routing preferences and passthrough — see below.                                                         |
 
