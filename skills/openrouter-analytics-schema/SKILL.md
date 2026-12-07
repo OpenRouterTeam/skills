@@ -12,6 +12,7 @@ Discover what analytics data is available for querying. The meta endpoint return
 
 - An OpenRouter **management key**. Management keys are separate from regular API keys — get one at https://openrouter.ai/settings/management-keys
 - Pass it via `--api-key <key>` or set the `OPENROUTER_API_KEY` environment variable
+- A **Custom** management key must be account-level (organization or personal, not workspace-scoped) and hold `analytics:view`; workspace-scoped keys need base Read Only or Read Write access
 
 ## Discovery Endpoint
 
@@ -67,22 +68,27 @@ Exceeding a cap returns 400 with the applicable maximum in the message, not a tr
 ### Metric Categories
 
 **Volume metrics** (how much):
-- `request_count` — number of API requests (up to 367 days). Excludes server-tool rows (web search / file-parsing charges recorded alongside a request), so it counts model requests, not billed line items
+- `request_count` — number of API requests (up to 367 days). Excludes server-tool rows (web search / file-parsing charges recorded alongside a request) and realtime billing checkpoints (a realtime session counts once, on its final row), so it counts model requests, not billed line items. Use `total_request_count` to include failed requests
 - `tokens_total`, `tokens_prompt`, `tokens_completion` — token counts (up to 367 days)
 - `reasoning_tokens` — tokens used for extended thinking (up to 367 days)
 - `cached_tokens` — tokens served from cache (up to 367 days)
 - `possible_cached_tokens` — prompt tokens that were eligible for caching, whether or not they were cached (31-day limit, hourly rollup only)
-- `byok_request_count` — number of BYOK requests (up to 367 days). Server-tool rows are excluded when the query reads raw generations (any latency/throughput metric or generations-only dimension in the same request) but still counted when served from the rollups, so the two paths can differ for BYOK traffic that uses server tools
+- `byok_request_count` — number of BYOK requests (up to 367 days). Realtime billing checkpoints are not counted. Server-tool rows are excluded when the query reads raw generations (any latency/throughput metric or generations-only dimension in the same request) but still counted when served from the rollups, so the two paths can differ for BYOK traffic that uses server tools
+- `total_request_count` — every request including failed ones, one per request by its final outcome (31-day limit)
+- `gateway_5xx_count` — requests that ended in a 5xx before any provider was called, i.e. an OpenRouter-side error (31-day limit)
+- `provider_5xx_count` — requests that ended in a 5xx after a provider was called (31-day limit)
+  These three request-outcome metrics can't be mixed with other metrics in one query, and only group or filter by `model`, `provider`, `api_key_id`, `api_key_tag`, `workspace`, and `user`
 - `guardrail_invoked_count` — count of requests that triggered guardrails (31-day limit)
 - `response_cached_count` — count of responses served from cache (31-day limit)
 
 **Cost metrics** (how much money):
-- `total_usage` — total cost in USD, including BYOK inference cost (up to 367 days). Computed as `sum(usage) + sum(byok_usage_inference)` so it reflects true spend for both credits and BYOK users.
-- `byok_usage` — BYOK (bring your own key) inference cost in USD (up to 367 days)
+- `total_usage` — total cost in USD, including BYOK inference cost (up to 367 days). Computed as `credits_usage` + `byok_usage` so it reflects true spend for both credits and BYOK users. Including a raw-only metric (such as `p50_throughput`) or generations-only dimension moves the query to raw generations, where `byok_usage` and `total_usage` omit external inference cost for rows without a provider key ID (such as on-prem gateway traffic).
+- `byok_usage` — BYOK (bring your own key) inference cost in USD, computed from token counts and configured prices rather than the provider invoice (up to 367 days; same raw-generations caveat as `total_usage`)
 - `credits_usage` — all charges billed to OpenRouter credits in USD, including BYOK platform fees (up to 367 days)
 - `openrouter_usage` — non-BYOK inference spend in USD; excludes requests made with user-provided keys (31-day limit)
 - `byok_fees` — BYOK platform fees in USD; the platform fee portion of `credits_usage` charged on BYOK requests (31-day limit). `credits_usage` includes both non-BYOK inference charges and these BYOK platform fees.
 - `usage_upstream` — provider-side (upstream) cost in USD (up to 367 days)
+- Token-kind costs — `usage_upstream_uncached_input`, `usage_upstream_cache_read`, `usage_upstream_cache_write`, `usage_upstream_output`, `usage_upstream_reasoning` (and `byok_usage_*` of the same kinds) split upstream/BYOK cost by billed token kind at billed rates; `usage_upstream_token_kind_covered` / `byok_usage_token_kind_covered` are the cost of the requests that carry the split (what the parts explain); `usage_upstream_token_kind_total` / `byok_usage_token_kind_total` are the cost of every request in the row, split or not (server-tool calls excluded); `uncached_input_tokens`, `cache_write_tokens` are billed counts; `token_kind_request_count` counts requests carrying the split. UTC-daily rollup up to a year (raw generations, 31 days, for other dimensions/filters, hour/minute granularity, or a timezone). The parts sum only the requests that carry the split (xAI, Perplexity-reported-cost, fallback-estimated, decisions, and batch requests don't); a metric is `null` only when the row has requests of its kind and none split, `0` when it has none. Request coverage = `token_kind_request_count / request_count`; cost coverage = `*_token_kind_covered / *_token_kind_total`. Reasoning is its own kind only where the provider bills it separately (Gemini, Perplexity); elsewhere it is in output. The kinds can sum to slightly less than `*_token_kind_covered` (non-token charges inside a request such as per-image fees or provider-billed tools, plus 6- vs 9-decimal rounding). Data starts 2026-11-20 UTC.
 - `usage_cache` — cache cost component in USD (up to 367 days)
 - `usage_data` — data logging cost adjustment in USD; typically negative when a data logging discount applies (up to 367 days)
 - `usage_web` — web search cost in USD (up to 367 days)
@@ -121,7 +127,7 @@ Each dimension has:
 
 Dimensions are what you break down by — "show me spend *by model*" means `dimensions: ["model"]`.
 
-You can combine up to 2 dimensions in a single query (e.g., `["model", "provider"]`).
+You can combine up to 2 dimensions in a single query (e.g., `["model", "provider"]`), or 3 when every metric, dimension, and filter is served from the activity rollups or the token-kind daily rollup.
 
 ### Label Resolution
 
@@ -133,6 +139,7 @@ Some dimensions have their raw IDs automatically resolved to human-readable labe
 | `app` | App title or origin URL |
 | `user` | User name or email address |
 | `workspace` | Workspace name (deleted workspaces are still named) |
+| `endpoint` | `provider · model`, plus tier, region and quantization where set (deleted endpoints are still named) |
 
 Sentinel buckets get named labels rather than raw values:
 - `api_key_id` `-1` → `Chatroom` (traffic with no API key, e.g. chatroom requests)
@@ -154,6 +161,10 @@ All other dimensions (e.g., `model`, `provider`, `country`) are returned as-is w
 - `user` — the creator user ID (for org-level queries)
 - `workspace` — workspace ID
 - `app` — application ID
+- `endpoint` — endpoint UUID (same `endpoint_id` as `GET /api/v1/activity`); results show the endpoint label, filters take the UUID
+- `api_key_tag` — API key tag; pair with `api_key_tag_key` to group by one tag key's values (keys without that tag are left out); without it each `key:value` tag is its own group and untagged keys group under `""`
+- `billed_service_tier` — service tier you were billed at (may differ from the tier that served the request)
+- `long_context` — `"true"` when a long-context price tier applied
 
 **Limited to 31-day time ranges:**
 - `generation_id` — unique ID for each generation (use to drill down to individual requests, then inspect via the `openrouter-generations` skill)
@@ -276,4 +287,4 @@ Other dimensions (`provider`, `origin`, `country`, `finish_reason`, `external_us
 - Minute granularity: only available when the time window is ≤ 3 hours
 - `hour` granularity reads the minute materialized view: 31-day maximum
 - Possible-cache metrics (`possible_cached_tokens`, `possible_cache_hit_rate`, `cache_capture_rate`): 31-day maximum, `hour` or coarser granularity, and only `model`/`provider` dimensions and filters — any other dimension, filter, classifier, or `minute` granularity returns 400
-- Rate-limited to 64 requests per minute
+- Rate-limited to 256 requests per minute per IP
