@@ -72,7 +72,7 @@ cd <openrouter-analytics-skill-path>/scripts && npx tsx query-analytics.ts --met
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `dimensions` | `string[]` | `[]` | Up to 3 dimensions to group by. A third dimension is allowed only when every metric, dimension, and filter is served from the activity rollups (e.g. `model`, `api_key_id`, `endpoint`, `workspace`, `app`, `user`, `variant`) or, for token-kind cost metrics, their daily rollup; otherwise 400. |
-| `api_key_tag_key` | `string` | none | Tag key (1–32 chars, e.g. `team`) to group by when `dimensions` includes `api_key_tag`. Keys with the tag group under its value, keys with the tag but no value under the key name, untagged keys under `""`. Without it, each `key:value` tag is its own group and a key with several tags counts toward each, so groups can sum to more than the total. |
+| `api_key_tag_key` | `string` | none | Tag key (1–32 chars, e.g. `team`) to group by when `dimensions` includes `api_key_tag`. Keys with the tag group under its value, keys with the tag but no value under the key name; keys without the tag are left out of the results. Without it, each `key:value` tag is its own group and a key with several tags counts toward each, so groups can sum to more than the total. |
 | `granularity` | `string` | none | Time bucketing: `minute`, `hour`, `day`, `week`, `month` |
 | `time_range` | `object` | last 7 days | `{ start, end }` as ISO 8601 UTC datetime strings. Seconds are required (`YYYY-MM-DDTHH:MM:SSZ`; fractional seconds allowed) — minute-precision values such as `2026-05-01T00:00Z` are rejected with 400. |
 | `filters` | `object[]` | `[]` | Up to 20 filter conditions |
