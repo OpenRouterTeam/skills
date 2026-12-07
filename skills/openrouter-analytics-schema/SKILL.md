@@ -162,7 +162,7 @@ All other dimensions (e.g., `model`, `provider`, `country`) are returned as-is w
 - `workspace` — workspace ID
 - `app` — application ID
 - `endpoint` — endpoint UUID (same `endpoint_id` as `GET /api/v1/activity`); results show the endpoint label, filters take the UUID
-- `api_key_tag` — API key tag; pair with `api_key_tag_key` to group by one tag key's values (untagged keys group under `""`)
+- `api_key_tag` — API key tag; pair with `api_key_tag_key` to group by one tag key's values (keys without that tag are left out); without it each `key:value` tag is its own group and untagged keys group under `""`
 - `billed_service_tier` — service tier you were billed at (may differ from the tier that served the request)
 - `long_context` — `"true"` when a long-context price tier applied
 
