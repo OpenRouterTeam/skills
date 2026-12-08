@@ -80,7 +80,7 @@ cd <skill-path>/scripts && npx tsx generate.ts "a watercolor painting" --model g
 
 Modify an existing image with a text prompt. The source image is sent as an image-to-image reference (`input_references`), so use a model whose `input_modalities` include `image` — check with `discover.ts <model>`.
 
-Models that accept references advertise `supported_parameters.input_references` with an allowed `min` and `max` count (up to 16 globally, narrowed per model); `min: 1` marks an edit-only model that requires a source image. List them with `curl -s https://openrouter.ai/api/v1/images/models | jq '[.data[] | select(.supported_parameters.input_references != null) | {id, input_references: .supported_parameters.input_references}]'`. Some models also advertise per-image size limits on that object: `min_edge` (smallest accepted shorter side, px) and `max_pixels` (largest accepted width × height), e.g. FLUX.3 klein `{"type": "range", "min": 0, "max": 10, "min_edge": 256, "max_pixels": 16777216}`. An absent field means no limit is advertised, not that none exists — the provider may still reject an out-of-range image. Reference entries take no `bbox` placement parameter — describe placement in the prompt.
+Models that accept references advertise `supported_parameters.input_references` with an allowed `min` and `max` count (up to 16 globally, narrowed per model); `min: 1` marks an edit-only model that requires a source image. List them with `curl -s https://openrouter.ai/api/v1/images/models | jq '[.data[] | select(.supported_parameters.input_references != null) | {id, input_references: .supported_parameters.input_references}]'`. Some models also advertise per-image size limits on that object: `min_edge` (smallest accepted shorter side, px) and `max_pixels` (largest accepted width × height), e.g. FLUX.3 klein `{"type": "range", "min": 0, "max": 10, "min_edge": 256, "max_pixels": 16777216}`. An absent field means no limit is advertised, not that none exists — the provider may still reject an out-of-range image. Reference entries take no `bbox` placement parameter — describe placement in the prompt. HTTP(S) reference URLs must allow more than one GET (OpenRouter may probe dimensions before the provider downloads), so send single-use links as base64 `data:` URLs instead.
 
 `prompt` is required by every model except image-only tools such as background removal (Recraft), which take exactly one image in `input_references` and no prompt; sending a prompt, any sizing field (`size`, `aspect_ratio`, `resolution`), or `n` greater than 1 to those returns a `400`. `edit.ts` always sends a prompt, so call `POST /api/v1/images` directly with just `model` and `input_references` for them.
 
@@ -201,6 +201,18 @@ Send `"response_format": "url"` (default `b64_json`) to get a signed download li
   "expires_at": 1748458800,
   "usage": { "prompt_tokens": 0, "completion_tokens": 4175, "total_tokens": 4175, "cost": 0.04 }
 }
+```
+
+### Async jobs (long-running generations)
+
+`POST /api/v1/images/jobs` takes the same body as `POST /api/v1/images` but returns `202` immediately with `{ id, generation_id, polling_url, status: "pending" }`. Poll `GET <polling_url>` (an absolute URL on the job's regional OpenRouter host — use it as returned, with your API key) until `status` is `completed` or `failed` (`pending` / `in_progress` otherwise). A completed job returns `urls` (signed download links in output order, usable without an API key until `expires_at` — treat them as secrets) and `usage`; a failed one returns `error`. Outputs are always signed URLs, so the submit returns `400` for `stream: true`, any zero-data-retention setting (`provider.zdr`, account, or guardrail), accounts without stored URLs, or layer decomposition. Jobs never route to ZDR endpoints. At 15 minutes cancellation starts — keep polling until terminal. Completed results stay readable until the earlier of 24 hours or `expires_at`; failed jobs for 24 hours.
+
+```bash
+job=$(curl -sS https://openrouter.ai/api/v1/images/jobs -H "Authorization: Bearer $OPENROUTER_API_KEY" -H "Content-Type: application/json" \
+  -d '{"model":"bytedance-seed/seedream-4.5","prompt":"a red panda astronaut floating in space"}')
+poll=$(echo "$job" | jq -er '.polling_url')
+until s=$(curl -sS "$poll" -H "Authorization: Bearer $OPENROUTER_API_KEY"); echo "$s" | jq -e '.status=="completed" or .status=="failed"' >/dev/null; do sleep 5; done
+echo "$s" | jq '{status, urls, error}'
 ```
 
 ## Using a Different Model
