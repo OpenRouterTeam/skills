@@ -25,7 +25,7 @@ curl -sS https://openrouter.ai/api/v1/videos/models \
   | jq '.data[] | select(.id == "MODEL_ID")'
 ```
 
-Fields on each model worth knowing: `supported_resolutions`, `supported_aspect_ratios`, `supported_sizes`, `supported_durations` (often discrete like `[4,6,8]`, not a range), `supported_frame_images` (which `frame_type` values are accepted), `generate_audio` and `seed` (capability bools), `pricing_skus`, and `allowed_passthrough_parameters`. An out-of-set value returns a 400, so validate client-side.
+Fields on each model worth knowing: `supported_resolutions`, `supported_aspect_ratios`, `supported_sizes`, `supported_durations` (often discrete like `[4,6,8]`, not a range), `supported_frame_images` (which `frame_type` values are accepted), `supported_tasks` (`generate` / `edit` / `extend`; `null` = generate only), `supported_qualities` (`low` / `high` rendering tiers, or `null`), `generate_audio` (the default for the request parameter; models with always-on audio report `true` and omit `generate_audio` from `output_modalities` `supported_parameters`) and `seed` (capability bool), `pricing_skus`, and `allowed_passthrough_parameters`. An out-of-set value returns a 400, so validate client-side.
 
 ## Full workflow (drop-in)
 
@@ -90,9 +90,11 @@ echo "$resp" | jq --arg out "$(realpath "$OUTPUT")" \
 
 Required: `model`, `prompt` (a blank or whitespace-only prompt is rejected). Common optional fields:
 
+- `task` (`generate` | `edit` | `extend`) — `edit` transforms and `extend` continues a source clip passed as one `video_url` entry in `input_references` (or `previous_job_id` on models with continuation); `generate` treats video inputs as references. Only models whose `supported_tasks` lists the value accept it (`400` otherwise). Omit it to keep each model's earlier behavior (e.g. Gemini Omni treats a lone `video_url` as the source to edit). With `extend`, `duration` sets the length of the added segment. On xAI, `edit` takes no `duration` (source ≤ 8.7s), `extend` adds 2–10s (default 6) to a 2–15s source, and both reject `resolution`, `aspect_ratio`, `size`, `seed`, `generate_audio` and `frame_images`; Gemini Omni requires `duration` for edit/extend of a `video_url` source and accepts only `extend` (or no `task`) with `previous_job_id`. The older provider options (`task` for Gemini Omni, `reference_task_type` for Alibaba HappyWan) still work; a conflicting top-level `task` returns `400`.
 - `duration` (int) — must be one of the model's `supported_durations`. `-1` lets the model choose the length (e.g. following an input video); send it only when `-1` is in `supported_durations` (currently some BytePlus Seedance models).
 - `resolution` (string) / `aspect_ratio` (string) / `size` (string, `"WxH"`) — `size` is interchangeable with resolution + aspect_ratio, and is checked against the same `supported_resolutions` / `supported_aspect_ratios` / `supported_sizes` lists (unsupported values return `400`). Omit `aspect_ratio` to use the model default; on models with adaptive aspect ratio (e.g. Seedance) that follows the input image or video.
 - `generate_audio` (bool) — `true` returns `400` if the model's `generate_audio` capability is false; `false` is always accepted. When omitted it defaults to that capability flag, but some providers (such as xAI) apply their own default and generate audio anyway, so send `false` explicitly for a silent video. Some models always include audio and ignore `false`.
+- `quality` (`low` | `high`) — speed vs. quality tier; only accepted by models that advertise `supported_qualities`.
 - `seed` (int) — only send it if the model's `seed` capability is true; otherwise submit returns `400` instead of silently dropping it. Determinism is not guaranteed for every provider.
 - `callback_url` (HTTPS) — webhook instead of polling.
 - `frame_images[]` — image-to-video; each entry is `{ type: "image_url", image_url: { url }, frame_type: "first_frame" | "last_frame" }`. Each `frame_type` may appear at most once, and only values in `supported_frame_images` are accepted (`400` otherwise).
