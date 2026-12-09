@@ -27,6 +27,7 @@ See [SKILL.md](SKILL.md) for the full reference, including:
 - Discovering TTS models, voices, formats, and speed ranges via `/api/v1/audio/speech/models`
 - Picking between `mp3` and `pcm`, and avoiding the format/extension mismatch that accounts for most "empty audio" reports
 - Provider routing (`provider.order` / `only` / `ignore` / `allow_fallbacks`)
+- Async speech jobs (`POST /api/v1/audio/speech/jobs` + polling) that return a signed audio URL
 - Provider passthrough (`provider.options.<slug>`) including OpenAI's `instructions` for tone/pacing
 - OpenAI SDK compatibility — swap the base URL and the existing client code works
 - Splitting and concatenating long inputs

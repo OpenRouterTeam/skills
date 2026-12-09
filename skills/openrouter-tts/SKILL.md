@@ -58,6 +58,25 @@ Some models (e.g. Seed Audio 1.5) can split one existing audio clip into speech,
 
 `type` is `speaker`, `sfx`, `bgm`, or `composite`; up to six tracks are returned. With `output_delivery: "url"` each track carries `url` and `expires_at` instead of `audio` (falling back to inline base64 when a signed URL cannot be issued). Audio defaults to `mp3`; output is capped at 10 MiB inline or 32 MiB with URL delivery. Only endpoints listing `separate_tracks` in `supported_parameters` are routed to.
 
+## Async speech jobs (`POST /api/v1/audio/speech/jobs`)
+
+For long or slow generations you don't want to hold a connection open for, submit the same body as `POST /audio/speech` to `/api/v1/audio/speech/jobs`. It returns `202` with `{id, generation_id, polling_url, status: "pending"}`; poll `GET <polling_url>` (an absolute URL on the job's regional host — use it as returned) with your API key until `status` is `completed` or `failed`.
+
+```bash
+job=$(curl -sS https://openrouter.ai/api/v1/audio/speech/jobs \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" -H "Content-Type: application/json" \
+  -d '{"model":"openai/gpt-4o-mini-tts-2025-12-15","input":"Hello!","voice":"alloy","response_format":"mp3"}')
+poll=$(echo "$job" | jq -r .polling_url)
+until s=$(curl -sS "$poll" -H "Authorization: Bearer $OPENROUTER_API_KEY"); \
+  [[ $(echo "$s" | jq -r .status) =~ ^(completed|failed)$ ]]; do sleep 3; done
+echo "$s" | jq -er .url | xargs curl -sS -o out.mp3   # signed URL: no API key needed
+```
+
+- Completed jobs carry `url` (signed download link, valid until `expires_at` — treat it like a secret), `media_type`, and `usage` (`{cost, input_characters, is_byok}`; `cost` is `null` when unknown). Failed jobs carry `error`.
+- Audio is always delivered as a signed URL (`output_delivery` is treated as `url`), so the submit is rejected with `400` when a URL can't be issued: any zero-data-retention setting (`provider.zdr`, account or guardrail ZDR) or no workspace to store the audio. `stream_format: "sse"`, `timestamp_granularities`, and `separate_tracks` are also rejected, as are empty `input` and `speed` outside 0.25–4.
+- Jobs still running after 15 minutes are cancelled and fail; results stay readable for 24 hours.
+- Management keys and workspace members without generation-content access get status only (no `url`/`expires_at`); downloading needs an authorized inference key or session.
+
 ## Drop-in workflow
 
 ```bash
