@@ -130,7 +130,7 @@ curl -sS "https://openrouter.ai/api/v1/audio/speech/models/elevenlabs/eleven-v3"
 
 Each model's speech `output_modalities` entry carries `supported_parameters`, merged across every endpoint that serves it; the `endpoints` array has each provider's own (possibly narrower) values:
 
-- `voice` — `{ "type": "enum", "values": [...] }` lists published voice IDs (a provider may also accept custom/cloned voices not listed); `{ "type": "unknown" }` means no list is published, so check the provider's docs.
+- `voice` — `{ "type": "enum", "values": [...] }` lists published voice IDs (a provider may also accept custom/cloned voices not listed); `{ "type": "unknown" }` means no list is published, so check the provider's docs. The model-level entry is `unknown` whenever any endpoint omits a list, so check `endpoints[]` for per-provider voice lists. Only IDs are published (no tone/gender/accent descriptions) — use the provider's voice catalog for those. Some models reject `voice` entirely (e.g. `qwen/qwen-audio-3.1-tts-next` returns `400` if set; describe the speaker in `input` instead).
 - `response_format` — enum of output formats the model can return.
 - `speed` — `{ "type": "range", "min", "max" }` when a range is published. Missing doesn't always mean `speed` is ignored.
 - `instructions` — present when the model accepts free-text delivery instructions.
@@ -141,7 +141,7 @@ To pin a request to providers that support your voice and format, use `provider.
 
 `/api/v1/models?output_modalities=speech` still includes TTS models in the general catalog (with `supported_voices`), but the speech models endpoint is the canonical source for voices and per-endpoint capabilities.
 
-Voices are provider-namespaced: OpenAI uses short names (`alloy`, `nova`), Voxtral encodes language + persona + emotion (`en_paul_happy`), Kokoro prefixes with language/gender (`af_bella` = American female Bella).
+Voices are provider-namespaced: OpenAI uses short names (`alloy`, `nova`), Voxtral encodes language + persona + emotion (`en_paul_happy`), Kokoro prefixes with language/gender (`af_bella` = American female Bella; `p` = Brazilian Portuguese), Azure MAI-Voice uses `<locale>-<Name>:<Model>` (`pt-BR-Luana:MAI-Voice-2.1`), Deepgram uses `<model>-<name>-<language>` (`aura-2-agathe-fr`).
 
 ## Parameters
 
