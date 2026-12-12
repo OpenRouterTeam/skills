@@ -103,8 +103,26 @@ if (json) {
     data.total_cost != null ? formatCost(data.total_cost) : "n/a"
   );
   console.log("Usage:", data.usage != null ? formatCost(data.usage) : "n/a");
+  if (data.upstream_inference_prompt_cost != null) {
+    console.log("Prompt cost:", formatCost(data.upstream_inference_prompt_cost));
+  }
+  if (data.upstream_inference_completions_cost != null) {
+    console.log(
+      "Completion cost:",
+      formatCost(data.upstream_inference_completions_cost)
+    );
+  }
+  if (data.upstream_inference_request_cost != null) {
+    console.log(
+      "Per-request fee:",
+      formatCost(data.upstream_inference_request_cost)
+    );
+  }
   if (data.upstream_inference_cost != null) {
-    console.log("Upstream cost:", formatCost(data.upstream_inference_cost));
+    console.log(
+      "Upstream cost (BYOK):",
+      formatCost(data.upstream_inference_cost)
+    );
   }
   if (data.cache_discount != null) {
     console.log("Cache discount:", data.cache_discount);

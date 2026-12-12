@@ -46,7 +46,7 @@ npx tsx get-generation.ts --id gen-1234567890 --json
 
 - **Model & routing**: `model`, `provider_name`, `router`, `service_tier`
 - **Tokens**: `tokens_prompt`, `tokens_completion`, `native_tokens_reasoning`, `native_tokens_cached`
-- **Cost**: `total_cost`, `usage`, `upstream_inference_cost`, `cache_discount`, `billed_duration_ms` (duration-metered generations only)
+- **Cost**: `total_cost`, `usage`, `upstream_inference_cost`, `upstream_inference_prompt_cost` / `upstream_inference_completions_cost` / `upstream_inference_request_cost`, `cache_discount`, `billed_duration_ms` (duration-metered generations only)
 - **Performance**: `latency`, `generation_time`, `moderation_latency`
 - **Status**: `finish_reason`, `streamed`, `cancelled`, `is_byok`
 - **Context**: `created_at`, `app_id`, `external_user`, `session_id`, `request_id`
@@ -106,7 +106,10 @@ curl -G https://openrouter.ai/api/v1/generation/content \
     "native_tokens_cached": 3,
     "total_cost": 0.0015,
     "usage": 0.0015,
-    "upstream_inference_cost": 0.0012,
+    "upstream_inference_cost": null,
+    "upstream_inference_prompt_cost": 0.0001,
+    "upstream_inference_completions_cost": 0.0009,
+    "upstream_inference_request_cost": 0.0005,
     "latency": 1250,
     "generation_time": 1200,
     "finish_reason": "stop",
@@ -171,7 +174,7 @@ Look for:
 cd <skill-path>/scripts && npx tsx get-generation.ts gen-abc123
 ```
 
-Check `total_cost` (what you were charged) vs `upstream_inference_cost` (what the provider charged OpenRouter).
+Check `total_cost` (what you were charged). `upstream_inference_prompt_cost`, `upstream_inference_completions_cost` and `upstream_inference_request_cost` split the billed cost into prompt tokens, completion tokens (both after any discount) and the endpoint's flat per-request fee (never discounted); each is `null` when not recorded, and the request fee is `null` for endpoints without one. `upstream_inference_cost` is only set for BYOK requests — what the provider charged on your own key — and is not the sum of those lines.
 
 ### Review what was actually sent/received
 
@@ -212,7 +215,10 @@ If you have a `request_id` or `session_id` from one generation, you can find rel
 | `native_tokens_cached` | int\|null | Cached input tokens |
 | `total_cost` | number | Total cost in USD |
 | `usage` | number | Usage amount in USD |
-| `upstream_inference_cost` | number\|null | Provider's cost in USD |
+| `upstream_inference_cost` | number\|null | BYOK only: what the provider charged on your own key, in USD (`null` or `0` otherwise). Not the sum of the `upstream_inference_*_cost` lines |
+| `upstream_inference_prompt_cost` | number\|null | Billed cost of prompt tokens in USD, after any discount |
+| `upstream_inference_completions_cost` | number\|null | Billed cost of completion tokens in USD, after any discount |
+| `upstream_inference_request_cost` | number\|null | Flat per-request fee in USD (never discounted); `null` if the endpoint has none or it wasn't recorded (older generations) |
 | `cache_discount` | number\|null | Discount from caching |
 | `billed_duration_ms` | int\|null | Billed duration in ms for duration-metered generations; `null` otherwise |
 | `latency` | number\|null | Total latency in ms |
