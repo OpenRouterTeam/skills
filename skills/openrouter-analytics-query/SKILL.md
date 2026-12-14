@@ -11,7 +11,7 @@ Full reference for constructing and executing analytics queries against the Open
 ## Prerequisites
 
 - `OPENROUTER_API_KEY` must be set to a **management key**. Management keys are separate from regular API keys — get one at https://openrouter.ai/settings/management-keys
-- A management key with **Custom** access must be account-level (organization or personal, not workspace-scoped) and hold `analytics:view`. Grouping or filtering by `api_key_id` or `api_key_tag` also needs `api_keys:view_all`, and by `user` needs `org_members:view` (organization keys only); a missing grant returns 403 `Query requires <permission>`. Classifier dimensions and filters are not supported for Custom keys (403). Key hash filters and `api_key_id` labels cover only non-deleted ordinary API keys, and `workspace` values are label-resolved only when the key also holds `workspace:view`.
+- A management key with **Custom** access must be account-level (organization or personal, not workspace-scoped) and hold `analytics:read`. Grouping or filtering by `api_key_id` or `api_key_tag` also needs `api_keys:read`, and by `user` needs `org_members:read` (organization keys only); a missing grant returns 403 `Query requires <permission>`. Classifier dimensions and filters are not supported for Custom keys (403). Key hash filters and `api_key_id` labels cover only non-deleted ordinary API keys, and `workspace` values are label-resolved only when the key also holds `workspace:view`.
 - A **workspace-scoped management key** with base Read Only or Read Write access also works, but reads only its own workspace (an extra `activity:view_all` grant on a Custom workspace key does not authorize analytics). A `workspace` filter naming another workspace returns 403, legacy rows with no workspace are excluded (even for the default workspace), and possible-cache metrics (`possible_cached_tokens`, `possible_cache_hit_rate`, `cache_capture_rate`) return 400.
 
 ## Query Endpoint
@@ -330,8 +330,8 @@ Combine up to 3 dimensions for cross-tabulation (the third only on rollup-served
 |---|---|---|
 | 400 | Invalid query (malformed JSON body, bad metric name, too many dimensions, invalid time range) | Check the meta endpoint for valid values. Verify time range start < end and that both timestamps include seconds. Max 3 dimensions (3 only on rollup-served metrics/dimensions/filters; the 400 names the incompatible fields), 20 filters. Possible-cache metrics combined with an unsupported dimension, filter, classifier, or `minute` granularity also return 400. |
 | 401 | Invalid or missing API key | Check `OPENROUTER_API_KEY` is set correctly |
-| 403 | Not a management key, a workspace-scoped key filtering on another workspace, a Custom key missing a grant (`Query requires <permission>`), or a Custom key using classifier dimensions/filters | The key must be a provisioning/management key. Create one at openrouter.ai/settings/management-keys. Workspace-scoped keys can only filter on their own workspace. Custom keys need `analytics:view`, plus `api_keys:view_all` for `api_key_id`/`api_key_tag` and `org_members:view` for `user`. |
-| 408 | Query timed out | Narrow the time range, reduce dimensions, or add filters to scan less data |
+| 403 | Not a management key, a workspace-scoped key filtering on another workspace, a Custom key missing a grant (`Query requires <permission>`), or a Custom key using classifier dimensions/filters | The key must be a provisioning/management key. Create one at openrouter.ai/settings/management-keys. Workspace-scoped keys can only filter on their own workspace. Custom keys need `analytics:read`, plus `api_keys:read` for `api_key_id`/`api_key_tag` and `org_members:read` for `user`. |
+| 408 | Query ran longer than 30 seconds | Narrow the time range, reduce dimensions, or add filters to scan less data |
 | 429 | Rate limited (256 requests per minute per IP) | Wait and retry |
 | 500 | Server error | Retry after a moment |
 
