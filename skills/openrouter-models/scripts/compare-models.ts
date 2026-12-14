@@ -1,4 +1,4 @@
-import { optionalApiKey, fetchApi, parseArgs } from "./lib.js";
+import { optionalApiKey, fetchApi, formatPricePerMillion, parseArgs } from "./lib.js";
 
 const apiKey = optionalApiKey();
 const args = parseArgs(process.argv.slice(2));
@@ -70,12 +70,6 @@ if (sortBy === "price") {
 }
 
 const comparison = matched.map((m: any) => {
-  const promptCost = parseFloat(m.pricing?.prompt ?? "0") * 1_000_000;
-  const completionCost = parseFloat(m.pricing?.completion ?? "0") * 1_000_000;
-  const cacheCost = m.pricing?.input_cache_read
-    ? parseFloat(m.pricing.input_cache_read) * 1_000_000
-    : null;
-
   return {
     id: m.id,
     name: m.name,
@@ -83,9 +77,11 @@ const comparison = matched.map((m: any) => {
     max_completion_tokens: m.top_provider?.max_completion_tokens ?? null,
     per_request_limits: m.per_request_limits,
     pricing_per_million_tokens: {
-      prompt: `$${promptCost.toFixed(2)}`,
-      completion: `$${completionCost.toFixed(2)}`,
-      ...(cacheCost !== null ? { cached_input: `$${cacheCost.toFixed(2)}` } : {}),
+      prompt: formatPricePerMillion(m.pricing?.prompt),
+      completion: formatPricePerMillion(m.pricing?.completion),
+      ...(m.pricing?.input_cache_read
+        ? { cached_input: formatPricePerMillion(m.pricing.input_cache_read) }
+        : {}),
     },
     modalities: {
       input: m.architecture?.input_modalities ?? [],

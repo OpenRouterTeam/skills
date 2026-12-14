@@ -79,3 +79,19 @@ export function parseArgs(argv: string[]): Map<string, string | true> {
   result.set("_count", String(positional.length));
   return result;
 }
+
+export function formatPricePerMillion(rawPrice: string | number | null | undefined): string {
+  const perToken = typeof rawPrice === "number" ? rawPrice : parseFloat(rawPrice ?? "0");
+  if (!Number.isFinite(perToken) || perToken === 0) {
+    return "$0.00";
+  }
+  const sign = perToken < 0 ? "-" : "";
+  const perMillion = Math.abs(perToken) * 1_000_000;
+  // Strip IEEE-754 scaling artifacts (e.g. 0.0000002352 * 1_000_000 -> 0.23520000000000002)
+  const cleaned = Number(perMillion.toPrecision(12));
+  const fixed = cleaned >= 1e-6 ? cleaned.toFixed(12) : cleaned.toFixed(18);
+  const trimmed = fixed.replace(/0+$/, "");
+  const [intPart, fracPart = ""] = trimmed.split(".");
+  const paddedFrac = fracPart.length < 2 ? fracPart.padEnd(2, "0") : fracPart;
+  return `${sign}$${intPart}.${paddedFrac}`;
+}
