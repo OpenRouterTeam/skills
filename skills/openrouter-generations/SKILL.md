@@ -46,11 +46,13 @@ npx tsx get-generation.ts --id gen-1234567890 --json
 
 - **Model & routing**: `model`, `provider_name`, `router`, `service_tier`
 - **Tokens**: `tokens_prompt`, `tokens_completion`, `native_tokens_reasoning`, `native_tokens_cached`
-- **Cost**: `total_cost`, `usage`, `upstream_inference_cost`, `cache_discount`
+- **Cost**: `total_cost`, `usage`, `upstream_inference_cost`, `upstream_inference_prompt_cost` / `upstream_inference_completions_cost` / `upstream_inference_request_cost`, `cache_discount`, `billed_duration_ms` (duration-metered generations only)
 - **Performance**: `latency`, `generation_time`, `moderation_latency`
 - **Status**: `finish_reason`, `streamed`, `cancelled`, `is_byok`
 - **Context**: `created_at`, `app_id`, `external_user`, `session_id`, `request_id`
 - **Provider chain**: `provider_responses` array showing fallback attempts with per-provider latency and status
+
+For a request that used server tools (e.g. web search, subagents, advisor), the returned `gen-` ID is the root of several internal turns. Looking it up returns the whole request rolled up: tokens and cost summed across every turn, the caller-facing `finish_reason` (a final error wins, otherwise an earlier truncation is reported over a later clean turn), and BYOK attribution from the last turn.
 
 ### 2. Get generation content
 
@@ -104,7 +106,10 @@ curl -G https://openrouter.ai/api/v1/generation/content \
     "native_tokens_cached": 3,
     "total_cost": 0.0015,
     "usage": 0.0015,
-    "upstream_inference_cost": 0.0012,
+    "upstream_inference_cost": null,
+    "upstream_inference_prompt_cost": 0.0001,
+    "upstream_inference_completions_cost": 0.0009,
+    "upstream_inference_request_cost": 0.0005,
     "latency": 1250,
     "generation_time": 1200,
     "finish_reason": "stop",
@@ -169,7 +174,7 @@ Look for:
 cd <skill-path>/scripts && npx tsx get-generation.ts gen-abc123
 ```
 
-Check `total_cost` (what you were charged) vs `upstream_inference_cost` (what the provider charged OpenRouter).
+Check `total_cost` (what you were charged). `upstream_inference_prompt_cost`, `upstream_inference_completions_cost` and `upstream_inference_request_cost` split the billed cost into prompt tokens, completion tokens (both after any discount) and the endpoint's flat per-request fee (never discounted); each is `null` when not recorded, and the request fee is `null` for endpoints without one. `upstream_inference_cost` is only set for BYOK requests — what the provider charged on your own key — and is not the sum of those lines.
 
 ### Review what was actually sent/received
 
@@ -189,7 +194,7 @@ If you have a `request_id` or `session_id` from one generation, you can find rel
 |--------|---------|
 | 401 | Invalid or missing API key |
 | 403 | You don't have access to this generation (belongs to another user) |
-| 404 | Generation ID not found |
+| 404 | Generation ID not found, or not visible to this key — a workspace-scoped key only reads generations in its own workspace (and only its creator's own rows when the creator is limited to their own activity) |
 | 429 | Rate limited — wait and retry |
 | 500 | Server error — retry |
 | 502 | Upstream failure — retry |
@@ -210,8 +215,12 @@ If you have a `request_id` or `session_id` from one generation, you can find rel
 | `native_tokens_cached` | int\|null | Cached input tokens |
 | `total_cost` | number | Total cost in USD |
 | `usage` | number | Usage amount in USD |
-| `upstream_inference_cost` | number\|null | Provider's cost in USD |
+| `upstream_inference_cost` | number\|null | BYOK only: what the provider charged on your own key, in USD (`null` or `0` otherwise). Not the sum of the `upstream_inference_*_cost` lines |
+| `upstream_inference_prompt_cost` | number\|null | Billed cost of prompt tokens in USD, after any discount |
+| `upstream_inference_completions_cost` | number\|null | Billed cost of completion tokens in USD, after any discount |
+| `upstream_inference_request_cost` | number\|null | Flat per-request fee in USD (never discounted); `null` if the endpoint has none or it wasn't recorded (older generations) |
 | `cache_discount` | number\|null | Discount from caching |
+| `billed_duration_ms` | int\|null | Billed duration in ms for duration-metered generations; `null` otherwise |
 | `latency` | number\|null | Total latency in ms |
 | `generation_time` | number\|null | Model generation time in ms |
 | `moderation_latency` | number\|null | Moderation check time in ms |
