@@ -81,6 +81,18 @@ A `box` answer is `{ "type": "box", "box": { "top": 0.1, "bottom": 0.44, "left":
 
 Every answer carries `type`. Check it before reading fields, and treat a missing key or an unexpected `type` as an error rather than a default. `noul`, `choice`, `score`, and `box` are always present. The schema marks `probabilities`, `confidence`, and `legend` optional, so read them through a presence check even though current models return them. `legend` values keep the structure of the `criteria` you sent. `model` is the exact build that answered and `usage.cost` is in USD.
 
+## Value questions on `POST /api/v1/decisions`
+
+`POST https://openrouter.ai/api/v1/decisions` ([reference](https://openrouter.ai/docs/api/api-reference/decisions/create-decisions)) accepts every `/api/alpha/decisions` body unchanged and returns the same answers, and adds question types that return a value instead of a probability over a bounded set. Use them only for a value the input states but code cannot parse reliably (step 1 still applies: arithmetic, lookups, and pattern matching stay in code).
+
+- `predicate` is another name for `noul` and is answered as a `noul` answer.
+- Value types: `extract_text`, `extract_number`, `extract_date`, `extract_time`, `extract_datetime`, `extract_duration`, `extract_estimate` (a distribution between `criteria.min` and `criteria.max`), and `extract_forecast` (`criteria.horizon` steps of `criteria.interval`). `multi_extract_text`, `multi_extract_number`, and `multi_extract_date` return lists. Each takes optional `instructions` and its settings in `criteria` (required for estimate and forecast).
+- A value answer carries `type` and `value` (`null` when nothing qualifies), plus optional `confidence`, `p_null`, `guess` (the most likely value even when `value` is `null`), `span` (Unicode code point offsets into the state text), and `source` (`state`, `image`, or `document`). Check `type` and treat `value: null` as its own outcome.
+- An optional top-level `reference_date` (ISO date) anchors dates written without a year in date answers.
+- Value questions read an object or array `state` as its JSON serialization, so `span` indexes that string. They do not read inline `image_url`, `input_audio`, or `video_url` parts (that returns `400`); send images and PDFs in `assets`. `state` may be omitted only when every question is a value question and the request carries assets.
+- A request that mixes value questions with `noul`, `choice`, `score`, or `box` runs on an endpoint that serves both, merges the answers, and sums usage. The response may add `truncated`, `state_text`, and `usage` counts (`state_tokens`, `image_tokens`, `schema_tokens`, `passes`).
+- A type, setting, or asset an endpoint cannot serve fails with `400` before anything is sent upstream, and a failed request is not billed.
+
 ## Images, Documents, and Box
 
 Put each image in the top-level `state` array as an inline data URL, next to plain-string text items:
