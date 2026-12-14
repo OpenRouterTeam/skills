@@ -36,6 +36,15 @@ if (!data?.endpoints?.length) {
 
 let endpoints = data.endpoints;
 
+const hasPerformanceMetrics = endpoints.some(
+  (ep: any) => ep.latency_last_30m != null || ep.throughput_last_30m != null
+);
+if (!hasPerformanceMetrics) {
+  // /models/:id/endpoints returns HTTP 200 with null latency/throughput for invalid keys;
+  // check /key so rejected credentials fail with 401 while valid keys on quiet models still succeed.
+  await fetchApi("/key", apiKey);
+}
+
 if (sortBy === "throughput") {
   endpoints.sort((a: any, b: any) =>
     (b.throughput_last_30m?.p50 ?? 0) - (a.throughput_last_30m?.p50 ?? 0)
