@@ -12,7 +12,7 @@ Discover what analytics data is available for querying. The meta endpoint return
 
 - An OpenRouter **management key**. Management keys are separate from regular API keys — get one at https://openrouter.ai/settings/management-keys
 - Pass it via `--api-key <key>` or set the `OPENROUTER_API_KEY` environment variable
-- A **Custom** management key must be account-level (organization or personal, not workspace-scoped) and hold `analytics:view`; workspace-scoped keys need base Read Only or Read Write access
+- A **Custom** management key must be account-level (organization or personal, not workspace-scoped) and hold `analytics:read`; workspace-scoped keys need base Read Only or Read Write access
 
 ## Discovery Endpoint
 
