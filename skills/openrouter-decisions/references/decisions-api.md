@@ -83,7 +83,7 @@ Every answer carries `type`. Check it before reading fields, and treat a missing
 
 ## Value questions on `POST /api/v1/decisions`
 
-`POST https://openrouter.ai/api/v1/decisions` ([reference](https://openrouter.ai/docs/api/api-reference/decisions/create-decisions)) accepts every `/api/alpha/decisions` body unchanged and returns the same answers, and adds question types that return a value instead of a probability over a bounded set. Use them only for a value the input states but code cannot parse reliably (step 1 still applies: arithmetic, lookups, and pattern matching stay in code).
+`POST https://openrouter.ai/api/v1/decisions` ([reference](https://openrouter.ai/docs/api/api-reference/decisions/submit-a-decisions-request)) accepts every `/api/alpha/decisions` body unchanged and returns the same answers, and adds question types that return a value instead of a probability over a bounded set. Use them only for a value the input states but code cannot parse reliably (step 1 still applies: arithmetic, lookups, and pattern matching stay in code).
 
 - `predicate` is another name for `noul` and is answered as a `noul` answer.
 - Value types: `extract_text`, `extract_number`, `extract_date`, `extract_time`, `extract_datetime`, `extract_duration`, `extract_estimate` (a distribution between `criteria.min` and `criteria.max`), and `extract_forecast` (`criteria.horizon` steps of `criteria.interval`). `multi_extract_text`, `multi_extract_number`, and `multi_extract_date` return lists. Each takes optional `instructions` and its settings in `criteria` (required for estimate and forecast).
