@@ -152,6 +152,7 @@ Any other video model, e.g. Seedance 2.0 served by the Seed provider (use the `b
 - Accepted jobs place a hold for the estimated cost; billing happens on completion with a usable video (`usage.cost` on the poll response). Failed/cancelled/expired jobs are usually released, but a job whose output the provider blocked in moderation can still be charged.
 - Poll every 10–30s and back off on `429`. A `completed` job can briefly report `in_progress` while the result is stored — keep polling until terminal.
 - `/content` returns `404` before `completed` (and for failed/cancelled/expired jobs), `400` for an out-of-range `index`, `409` if the provider says the video isn't ready yet (retry shortly), and `410` once the provider has deleted it. After `expires_at`, OpenRouter's stored copy and signed `urls` are gone; `/content` may still serve from the provider until it returns `410` (or a `5xx` for some providers). Download promptly.
+- `/content` honors a single `Range: bytes=` header: it usually returns `206 Partial Content` with `Content-Range`, falls back to the full video with `200` when the provider can't serve ranges, and returns `416` (empty body, `Content-Range` gives the total size) when the range starts past the end. Use ranges to resume an interrupted download or to stream into a player.
 - Even with `callback_url`, keep a timeout and fallback poll: if webhook delivery exhausts its retries, the job can complete and bill without a callback.
 
 ## Webhooks (optional)
