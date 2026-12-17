@@ -22,7 +22,8 @@ export OPENROUTER_API_KEY=sk-or-v1-...
 | See benchmark-ranked models across sources | Call `GET /api/v1/benchmarks` and preserve source/citation metadata |
 | Choose a model for an app/use case | Check whether Artificial Analysis or Design Arena contains a relevant signal; say when no direct benchmark exists |
 | Find best models on an Artificial Analysis index | Use `task_type=<index slug>` (e.g. `intelligence`, `legal`, `healthcare-and-medical`, `cyber`) |
-| Find best coding or agentic models | Use `task_type=coding` or `task_type=agentic` with `source=design-arena`; Artificial Analysis retired those indexes |
+| Find best coding agent models | Use `task_type=coding-agent` (Artificial Analysis Coding Agent Index; each row names the agent in `coding_agent_name`) |
+| Find best coding or agentic models | Use `task_type=coding` or `task_type=agentic` with `source=design-arena`; Artificial Analysis retired its Coding and Agentic indexes |
 | Find best search models or compare search evaluations | Use `task_type=search` or a `search_*` `benchmark_type`; optionally filter by `search_engine` or `search_surface` |
 | Query Artificial Analysis only | Use `source=artificial-analysis` |
 | Query Design Arena only | Use `source=design-arena`, plus `arena` and `category` when relevant |
@@ -55,7 +56,7 @@ Query parameters:
 | Flag | Values | Notes |
 |---|---|---|
 | `source` | `artificial-analysis`, `design-arena`, `openrouter` | Omitting it returns all sources. |
-| `task_type` | `intelligence`, `finance-and-accounting`, `strategy-and-ops`, `legal`, `healthcare-and-medical`, `engineering`, `economics`, `cyber`, `openness`, `multilingual`, `decision`, `coding`, `agentic`, `search` | For Artificial Analysis, names the index of the same slug and returns only models scored on it, best first. `coding` and `agentic` are deprecated for Artificial Analysis (retired indexes, no items). Design Arena answers only `coding`, `intelligence`, `agentic`; `search` returns OpenRouter search benchmark results only. |
+| `task_type` | `intelligence`, `finance-and-accounting`, `strategy-and-ops`, `legal`, `healthcare-and-medical`, `engineering`, `economics`, `cyber`, `openness`, `multilingual`, `decision`, `coding-agent`, `coding`, `agentic`, `search` | For Artificial Analysis, names the index of the same slug and returns only models scored on it, best first. `coding` and `agentic` are deprecated for Artificial Analysis (retired indexes, no items). Design Arena answers only `coding`, `intelligence`, `agentic`; `search` returns OpenRouter search benchmark results only. |
 | `benchmark_type` | `gpqa_diamond`, `tau_bench_verified_airline`, `search_browsecomp`, `search_hle`, `search_dsqa`, `search_widesearch` | OpenRouter benchmark filter; `search_*` values scope to search results. |
 | `include_run_config` | `true`, `false` | Search benchmarks only; defaults to `false`. |
 | `search_engine` | string | Search benchmarks only. |
@@ -70,8 +71,9 @@ When results include both sources, do not present them as a single absolute lead
 
 ## Interpreting Results
 
-- Artificial Analysis rows include one `<index>_index` field per index (`intelligence_index`, `finance_and_accounting_index`, `strategy_and_ops_index`, `legal_index`, `healthcare_and_medical_index`, `engineering_index`, `economics_index`, `cyber_index`, `openness_index`, `multilingual_index`, `decision_index`); higher is better. Scores are 0-100 except `multilingual_index`, a 0-1 fraction. Each is the model's best across evaluated configurations, so two indexes of one model can come from different configurations.
-- `coding_index` and `agentic_index` are deprecated and always `null`: Artificial Analysis retired them. Do not rank by them; use Design Arena for coding/agentic signals.
+- Artificial Analysis rows include one `<index>_index` field per index (`intelligence_index`, `finance_and_accounting_index`, `strategy_and_ops_index`, `legal_index`, `healthcare_and_medical_index`, `engineering_index`, `economics_index`, `cyber_index`, `openness_index`, `multilingual_index`, `decision_index`, `coding_agent_index`); higher is better. Scores are 0-100 except `multilingual_index`, a 0-1 fraction. Each is the model's best across evaluated configurations, so two indexes of one model can come from different configurations.
+- `coding_agent_index` is the model's best Coding Agent Index score across the coding agent and reasoning effort pairings Artificial Analysis ran; `coding_agent_name` (e.g. `Claude Code`) names the agent that score came from, or is `null`.
+- `coding_index` and `agentic_index` are deprecated and always `null`: Artificial Analysis retired them. Do not rank by them; use `coding_agent_index` or Design Arena for coding signals.
 - Design Arena rows include `elo`, `win_rate`, `avg_generation_time_ms`, `arena`, `category`, and `tournament_stats`; higher `elo`/`win_rate` is better, lower generation time is faster.
 - Search rows include `primary_metric` and `primary_score`; `primary_metric` is `f1_by_item` only for WideSearch and `accuracy` otherwise, and higher scores are better. Search scores are not comparable to Artificial Analysis indices or Design Arena ELO.
 - `pricing.prompt` and `pricing.completion` are USD per token as decimal strings for Artificial Analysis and Design Arena rows. Search rows do not include a `pricing` field. Multiply by 1,000,000 for per-million-token costs.
