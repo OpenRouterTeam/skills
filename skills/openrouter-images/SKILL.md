@@ -92,7 +92,7 @@ Both `generate.ts` and `edit.ts` accept the same flags. Only pass parameters the
 
 | Flag | Description | Default |
 |---|---|---|
-| `--model <id>` | OpenRouter model ID | `google/gemini-3.1-flash-image-preview` |
+| `--model <id>` | OpenRouter model ID | `google/gemini-3.1-flash-image` |
 | `--output <path>` | Output file path | `image-YYYYMMDD-HHmmss.png` |
 | `--aspect-ratio <r>` | Aspect ratio (e.g. `16:9`, `1:1`, `4:3`) | Model default |
 | `--resolution <t>` | Resolution tier (`512`, `1K`, `2K`, `4K`) | Model default |
@@ -119,7 +119,7 @@ cd <skill-path>/scripts && npx tsx generate.ts "a dramatic portrait" \
 
 ```json
 {
-  "model": "google/gemini-3.1-flash-image-preview",
+  "model": "google/gemini-3.1-flash-image",
   "prompt": "a red panda wearing sunglasses",
   "images_saved": ["/absolute/path/to/image-20260305-143022.png"],
   "count": 1
@@ -130,7 +130,7 @@ cd <skill-path>/scripts && npx tsx generate.ts "a dramatic portrait" \
 
 ```json
 {
-  "model": "google/gemini-3.1-flash-image-preview",
+  "model": "google/gemini-3.1-flash-image",
   "source_image": "photo.png",
   "prompt": "make the sky purple",
   "images_saved": ["/absolute/path/to/image-20260305-143055.png"],
@@ -156,7 +156,7 @@ Images come back base64-encoded in a `data` array. For raster PNG output, `media
 
 ## Using a Different Model
 
-The default model is `google/gemini-3.1-flash-image-preview` (Nano Banana 2). To use another, pass `--model <id>` with any image model ID (e.g. `google/gemini-3.1-flash-lite-image`). Run `discover.ts` to browse image models and `discover.ts <model>` to confirm which parameters and providers it supports before generating.
+The default model is `google/gemini-3.1-flash-image` (Nano Banana 2). To use another, pass `--model <id>` with any image model ID (e.g. `google/gemini-3.1-flash-lite-image`). Run `discover.ts` to browse image models and `discover.ts <model>` to confirm which parameters and providers it supports before generating.
 
 ## Presenting Results
 
