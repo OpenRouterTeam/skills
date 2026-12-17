@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, extname } from "node:path";
 
-export const DEFAULT_MODEL = "google/gemini-3.1-flash-image-preview";
+export const DEFAULT_MODEL = "google/gemini-3.1-flash-image";
 
 const API_BASE = "https://openrouter.ai/api/v1";
 export const IMAGES_ENDPOINT = `${API_BASE}/images`;
