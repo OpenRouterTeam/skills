@@ -84,6 +84,8 @@ Models that accept references advertise `supported_parameters.input_references` 
 
 `prompt` is required by every model except image-only tools such as background removal (Recraft), which take exactly one image in `input_references` and no prompt; sending a prompt, any sizing field (`size`, `aspect_ratio`, `resolution`), or `n` greater than 1 to those returns a `400`. `edit.ts` always sends a prompt, so call `POST /api/v1/images` directly with just `model` and `input_references` for them.
 
+To keep editing a generated image across turns, OpenAI gpt-image and Gemini image models may return encrypted provider edit state on each output as `data[].image_edit_details` (entries of `{ type: "image_edit.encrypted", format: "openai-images-v1" | "google-gemini-v1", data, id? }`; present only when the provider returned it). Pass one entry back unchanged as `image_edit_details` (max 1) together with that same image in `input_references` on the follow-up request to the same provider; other providers ignore it, and for Gemini put that image first in `input_references`. `edit.ts` doesn't forward it, so call `POST /api/v1/images` directly for multi-turn edits.
+
 ```bash
 cd <skill-path>/scripts && npx tsx edit.ts photo.png "make the sky purple"
 cd <skill-path>/scripts && npx tsx edit.ts avatar.jpg "add a party hat" --output avatar-hat.png
