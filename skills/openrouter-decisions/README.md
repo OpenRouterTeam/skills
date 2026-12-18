@@ -1,6 +1,6 @@
 # openrouter-decisions
 
-Implement decision models through OpenRouter's Decisions API (`POST /api/alpha/decisions`, also served for the TypeSafe SDK as `POST /api/v1/systemone`), which returns probabilities instead of generated text so code can gate on them directly, in place of a prompt-and-parse LLM call, a keyword or similarity heuristic, or a human review queue. The workflow and scripts work with every decision model in OpenRouter's live catalog, and the skill picks between them by criteria rather than by name, so a new model needs no change here.
+Implement decision models through OpenRouter's Decisions API (`POST /api/alpha/decisions`, also served for the TypeSafe SDK as `POST /api/v1/systemone`, and as `POST /api/v1/decisions` with added value-extraction question types), which returns probabilities instead of generated text so code can gate on them directly, in place of a prompt-and-parse LLM call, a keyword or similarity heuristic, or a human review queue. The workflow and scripts work with every decision model in OpenRouter's live catalog, and the skill picks between them by criteria rather than by name, so a new model needs no change here.
 
 ## Install
 
