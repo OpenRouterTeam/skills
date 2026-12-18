@@ -48,6 +48,7 @@
 - `choice.criteria` maps option name to description. `noul.criteria` is optional and has exactly `true` and `false`. `score.criteria` is an ordered array, lowest level first, and the answer's `legend` maps `"0"`, `"1"`, ... back to it.
 - `instructions` and every criterion accept a string or a JSON structure.
 - `box` (Jev 1.14 only) takes `instructions` naming the target and the image it is in, and no `criteria`.
+- `multi_choice` (Ant Digital endpoints only, e.g. `antdigital/lingdt-decision-fast-1.0:free`) selects every option that applies, possibly none, in one pass. `criteria` maps option name to description as in `choice`, with at least one option. Other endpoints reject it with a `400` that lists the types they take. The bundled scripts accept only `noul`, `choice`, `score`, and `box`, so send `multi_choice` from your own client.
 - Optional: `session_id` and `trace` for observability grouping, `user` for per-end-user attribution, `provider` for routing preferences. The bundled scripts forward `session_id` and `user` and reject the other two, so send `trace` and `provider` from your own client.
 
 ## Response
@@ -79,7 +80,9 @@
 
 A `box` answer is `{ "type": "box", "box": { "top": 0.1, "bottom": 0.44, "left": 0.69, "right": 0.96 }, "confidence": 0.95 }`, each edge a fraction of the image measured from the top-left corner.
 
-Every answer carries `type`. Check it before reading fields, and treat a missing key or an unexpected `type` as an error rather than a default. `noul`, `choice`, `score`, and `box` are always present. The schema marks `probabilities`, `confidence`, and `legend` optional, so read them through a presence check even though current models return them. `legend` values keep the structure of the `criteria` you sent. `model` is the exact build that answered and `usage.cost` is in USD.
+A `multi_choice` answer is `{ "type": "multi_choice", "choices": ["charge", "refund"], "probabilities": { "charge": 1, "refund": 0.9022, "delivery": 0 }, "confidence": 0.9022 }`. `choices` lists every selected key and is an empty array when no option applies. Each option's probability is judged on its own, so they need not sum to 1, and `confidence` is the probability that `choices` is exactly the right set. Both are optional.
+
+Every answer carries `type`. Check it before reading fields, and treat a missing key or an unexpected `type` as an error rather than a default. `noul`, `choice`, `score`, `box`, and `choices` (on `multi_choice`) are always present. The schema marks `probabilities`, `confidence`, and `legend` optional, so read them through a presence check even though current models return them. `legend` values keep the structure of the `criteria` you sent. `model` is the exact build that answered and `usage.cost` is in USD.
 
 Some models add an optional `evidence` array to `noul`, `choice`, and `score` answers (an empty array means the model returned no excerpts). Each entry has the supporting `text`, a relevance `score`, `start`/`end` offsets in the provider's formatted input (not your input), and `sources` that point back into your input: zero-based `message` index plus a `path` of field names and array indices (e.g. `message: 0, path: ["content", 1, "text"]` is `state[0].content[1].text`), with local `start`/`end` offsets that can be absent when the provider gave no complete range. Excerpts whose references could not be mapped to a range keep the provider's originals in `native_sources`, so `sources` can be empty while `text` and `score` are still present. Treat evidence as optional supporting context for logs or review UIs, never as input to the gate.
 
@@ -92,7 +95,7 @@ Some models add an optional `evidence` array to `noul`, `choice`, and `score` an
 - A value answer carries `type` and `value` (`null` when nothing qualifies), plus optional `confidence`, `p_null`, `guess` (the most likely value even when `value` is `null`), `span` (Unicode code point offsets into the state text), and `source` (`state`, `image`, or `document`). Check `type` and treat `value: null` as its own outcome.
 - An optional top-level `reference_date` (ISO date) anchors dates written without a year in date answers.
 - Value questions read an object or array `state` as its JSON serialization, so `span` indexes that string. They do not read inline `image_url`, `input_audio`, or `video_url` parts (that returns `400`); send images and PDFs in `assets`. `state` may be omitted only when every question is a value question and the request carries assets.
-- A request that mixes value questions with `noul`, `choice`, `score`, or `box` runs on an endpoint that serves both, merges the answers, and sums usage. The response may add `truncated`, `state_text`, and `usage` counts (`state_tokens`, `image_tokens`, `schema_tokens`, `passes`).
+- A request that mixes value questions with `noul`, `choice`, `score`, `box`, or `multi_choice` runs on an endpoint that serves both, merges the answers, and sums usage. The response may add `truncated`, `state_text`, and `usage` counts (`state_tokens`, `image_tokens`, `schema_tokens`, `passes`).
 - A type, setting, or asset an endpoint cannot serve fails with `400` before anything is sent upstream, and a failed request is not billed.
 
 ## Images, Documents, and Box
