@@ -13,7 +13,7 @@ The response body is the audio bytes — write them to a file with the extension
 
 Two response headers are worth keeping:
 
-- `Content-Type` — `audio/mpeg` for mp3; for pcm it includes the sample rate and channel count, e.g. `audio/pcm;rate=24000;channels=1`. Parse these parameters if you need to wrap the raw bytes into a WAV container.
+- `Content-Type` — `audio/mpeg` for mp3, `audio/wav` for wav; for pcm it includes the sample rate and channel count, e.g. `audio/pcm;rate=24000;channels=1`. Parse these parameters if you need to wrap the raw bytes into a WAV container.
 - `X-Generation-Id` — the generation ID (format `gen-tts-<timestamp>-<suffix>`), useful for tracking, debugging, and cost lookups.
 
 ### Signed URL instead of bytes (`output_delivery: "url"`)
@@ -150,11 +150,12 @@ Voices are provider-namespaced: OpenAI uses short names (`alloy`, `nova`), Voxtr
 | `model`           | yes      | TTS model slug (e.g. `openai/gpt-4o-mini-tts-2025-12-15`, `mistralai/voxtral-mini-tts-2603`).                     |
 | `input`           | yes      | The text to synthesize.                                                                                           |
 | `voice`           | yes      | Voice identifier. Look up the exact set for your model in its `voice` parameter on the speech models endpoint (see the discovery section above). Voices are provider-namespaced — e.g. `alloy` is an OpenAI voice and will not work on Voxtral or Kokoro. |
-| `response_format` | no       | `mp3` or `pcm`. Default is `pcm` (or `mp3` when `timestamp_granularities` is nonempty). **Set this explicitly** — the default is usually not what a user wants to save. |
+| `response_format` | no       | `mp3`, `pcm`, or `wav` (`wav` only on models that list it in their speech `supported_parameters.response_format`, e.g. Gemini TTS and StepFun; others return `400`). Default is `pcm` (or `mp3` when `timestamp_granularities` is nonempty). **Set this explicitly** — the default is usually not what a user wants to save. |
 | `output_delivery` | no       | `stream` (default) returns raw audio bytes; `url` returns JSON with a signed 24-hour download `url`, `expires_at`, and `media_type` (falls back to bytes under ZDR). |
 | `timestamp_granularities` | no | Opt-in array of `word` and/or `character`. When set, the response is JSON with timing arrays instead of raw bytes — see below. |
 | `stream_format` | no | `audio` (default) or `sse` for a `text/event-stream` of base64 audio (and timing) deltas — see above. Not combinable with `output_delivery: "url"`. |
 | `separate_tracks` | no | `true` splits the one `input_audio` clip in `input_references` into tracks instead of generating speech — see above. |
+| `instructions`    | no       | Free-text delivery instructions (tone, pacing, emotion) for the whole request. Only on models whose speech `supported_parameters` include `instructions` (e.g. OpenAI TTS, StepFun — StepFun caps it at 500 characters, 200 for `stepaudio-2.5-tts`, and returns `400` beyond that). |
 | `speed`           | no       | Playback multiplier (e.g. `1.25`). Honored by OpenAI TTS. Other providers may accept and ignore it, or reject unknown fields — check the provider's behavior if it matters. |
 | `provider`        | no       | Provider routing preferences and passthrough — see below.                                                         |
 
@@ -162,6 +163,7 @@ Voices are provider-namespaced: OpenAI uses short names (`alloy`, `nova`), Voxtr
 
 - **`mp3`** (`audio/mpeg`) — compressed, ready to play in any audio app. Default choice for files the user will listen to or share.
 - **`pcm`** (`audio/pcm;rate=<rate>;channels=<n>`) — uncompressed raw samples. The response `Content-Type` carries the sample rate and channel count (e.g. `rate=24000;channels=1` for OpenAI TTS), which you'll need if you wrap the bytes into a WAV container. Lower latency for real-time streaming pipelines, but not directly playable on its own. Pick this only when the user explicitly wants raw audio or is piping into a streaming system.
+- **`wav`** (`audio/wav`) — uncompressed audio with a WAV header, playable as a file. Only on models whose `response_format` enum includes it (e.g. Gemini TTS, StepFun); check the speech models endpoint first.
 
 Match the file extension to the format — saving pcm bytes as `.mp3` produces a file no player will open, and this is the most common cause of "empty/corrupted audio" reports.
 
