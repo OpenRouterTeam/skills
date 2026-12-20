@@ -68,7 +68,7 @@ Exceeding a cap returns 400 with the applicable maximum in the message, not a tr
 ### Metric Categories
 
 **Volume metrics** (how much):
-- `request_count` — number of API requests (up to 367 days). Excludes server-tool rows (web search / file-parsing charges recorded alongside a request) and realtime billing checkpoints (a realtime session counts once, on its final row), so it counts model requests, not billed line items. Use `total_request_count` to include failed requests
+- `request_count` — number of API requests (up to 367 days). Excludes server-tool rows (web search / file-parsing charges recorded alongside a request) realtime billing checkpoints (a realtime session counts once, on its final row), and the zero-token root row of a server-tools call (its model turns are counted individually), so it counts model requests, not billed line items. Use `total_request_count` to include failed requests
 - `tokens_total`, `tokens_prompt`, `tokens_completion` — token counts (up to 367 days)
 - `reasoning_tokens` — tokens used for extended thinking (up to 367 days)
 - `cached_tokens` — tokens served from cache (up to 367 days)
