@@ -332,7 +332,7 @@ Combine up to 3 dimensions for cross-tabulation (the third only on rollup-served
 | 401 | Invalid or missing API key | Check `OPENROUTER_API_KEY` is set correctly |
 | 403 | Not a management key, a workspace-scoped key filtering on another workspace, a Custom key missing a grant (`Query requires <permission>`), or a Custom key using classifier dimensions/filters | The key must be a provisioning/management key. Create one at openrouter.ai/settings/management-keys. Workspace-scoped keys can only filter on their own workspace. Custom keys need `analytics:read`, plus `api_keys:read` for `api_key_id`/`api_key_tag` and `org_members:read` for `user`. |
 | 408 | Query ran longer than 30 seconds | Narrow the time range, reduce dimensions, or add filters to scan less data |
-| 429 | Rate limited (256 requests per minute per IP) | Wait and retry |
+| 429 | Rate limited (256 requests per minute per IP, checked before authentication) | Wait at least `Retry-After` seconds plus jitter and retry. The response also carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` (`0`) and `X-RateLimit-Reset` (Unix ms); the count is approximate, so a retry can still return 429 |
 | 500 | Server error | Retry after a moment |
 
 ## Time Range Behavior
