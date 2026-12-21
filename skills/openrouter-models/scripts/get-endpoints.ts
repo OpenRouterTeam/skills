@@ -1,4 +1,4 @@
-import { requireApiKey, fetchApi, parseArgs } from "./lib.js";
+import { requireApiKey, fetchApi, formatPricePerMillion, parseArgs } from "./lib.js";
 
 const apiKey = requireApiKey();
 const args = parseArgs(process.argv.slice(2));
@@ -69,10 +69,10 @@ const output = {
     max_completion_tokens: ep.max_completion_tokens,
     max_prompt_tokens: ep.max_prompt_tokens,
     pricing_per_million_tokens: {
-      prompt: `$${(parseFloat(ep.pricing?.prompt ?? "0") * 1_000_000).toFixed(2)}`,
-      completion: `$${(parseFloat(ep.pricing?.completion ?? "0") * 1_000_000).toFixed(2)}`,
+      prompt: formatPricePerMillion(ep.pricing?.prompt),
+      completion: formatPricePerMillion(ep.pricing?.completion),
       ...(ep.pricing?.input_cache_read
-        ? { cached_input: `$${(parseFloat(ep.pricing.input_cache_read) * 1_000_000).toFixed(2)}` }
+        ? { cached_input: formatPricePerMillion(ep.pricing.input_cache_read) }
         : {}),
       ...(ep.pricing?.discount ? { discount: `${(ep.pricing.discount * 100).toFixed(0)}%` } : {}),
     },
