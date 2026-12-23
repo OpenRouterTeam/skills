@@ -212,7 +212,7 @@ Send `"response_format": "url"` (default `b64_json`) to get a signed download li
 ```bash
 job=$(curl -sS https://openrouter.ai/api/v1/images/jobs -H "Authorization: Bearer $OPENROUTER_API_KEY" -H "Content-Type: application/json" \
   -d '{"model":"bytedance-seed/seedream-4.5","prompt":"a red panda astronaut floating in space"}')
-poll=$(echo "$job" | jq -er '.polling_url')
+poll=$(echo "$job" | jq -er '.polling_url') || { echo "submit failed: $job" >&2; exit 1; }
 until s=$(curl -sS "$poll" -H "Authorization: Bearer $OPENROUTER_API_KEY"); echo "$s" | jq -e '.status=="completed" or .status=="failed"' >/dev/null; do sleep 5; done
 echo "$s" | jq '{status, urls, error}'
 ```
