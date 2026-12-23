@@ -66,7 +66,7 @@ For long or slow generations you don't want to hold a connection open for, submi
 job=$(curl -sS https://openrouter.ai/api/v1/audio/speech/jobs \
   -H "Authorization: Bearer $OPENROUTER_API_KEY" -H "Content-Type: application/json" \
   -d '{"model":"openai/gpt-4o-mini-tts-2025-12-15","input":"Hello!","voice":"alloy","response_format":"mp3"}')
-poll=$(echo "$job" | jq -r .polling_url)
+poll=$(echo "$job" | jq -er .polling_url) || { echo "submit failed: $job" >&2; exit 1; }
 until s=$(curl -sS "$poll" -H "Authorization: Bearer $OPENROUTER_API_KEY"); \
   [[ $(echo "$s" | jq -r .status) =~ ^(completed|failed)$ ]]; do sleep 3; done
 echo "$s" | jq -er .url | xargs curl -sS -o out.mp3   # signed URL: no API key needed
