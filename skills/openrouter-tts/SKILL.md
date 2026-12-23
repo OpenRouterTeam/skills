@@ -137,6 +137,8 @@ Each model's speech `output_modalities` entry carries `supported_parameters`, me
 
 Next to `supported_parameters`, the speech entry may also carry `languages`: BCP 47 tags the provider documents (e.g. `["en", "hi", "pt-BR"]`). On the model it's the union across endpoints, and it's missing when any endpoint lists none. It isn't a request field — each model picks the language from the text, the voice, or a provider option.
 
+The `text` entry in `input_modalities` may carry `max_characters`: the provider's confirmed limit on `input` length, summed over turns (e.g. `{"type": "text", "max_characters": 5000}` for Eleven v3). A longer request isn't sent to that provider — OpenRouter tries another provider for the model, or returns `400` when none accepts the length (ElevenLabs is allowed up to 10% over its stated limit). On the model it's the highest endpoint limit, missing when any endpoint publishes none. Missing doesn't mean unlimited: some models limit tokens instead.
+
 To pin a request to providers that support your voice and format, use `provider.only` / `provider.ignore` (see Provider routing); `provider.order` is only a preference.
 
 `/api/v1/models?output_modalities=speech` still includes TTS models in the general catalog (with `supported_voices`), but the speech models endpoint is the canonical source for voices and per-endpoint capabilities.
@@ -249,7 +251,7 @@ await fs.promises.writeFile(
 
 ## Long inputs
 
-TTS models have per-request character limits (usually a few thousand characters) and are priced **per character of input**, so there's no penalty to splitting. For anything long (chapters, articles, scripts):
+TTS models have per-request character limits (usually a few thousand characters; check `input_modalities[].max_characters` on the speech models endpoint) and are priced **per character of input**, so there's no penalty to splitting. For anything long (chapters, articles, scripts):
 
 1. Split the text at sentence or paragraph boundaries — never mid-word.
 2. Synthesize each chunk with the same `model` + `voice` so prosody stays consistent.
