@@ -13,7 +13,7 @@ The response body is the audio bytes — write them to a file with the extension
 
 Two response headers are worth keeping:
 
-- `Content-Type` — `audio/mpeg` for mp3, `audio/wav` for wav; for pcm it includes the sample rate and channel count, e.g. `audio/pcm;rate=24000;channels=1`. Parse these parameters if you need to wrap the raw bytes into a WAV container.
+- `Content-Type` — `audio/mpeg` for mp3, `audio/wav` for wav, `audio/ogg` for opus, `audio/flac` for flac; for pcm it includes the sample rate and channel count, e.g. `audio/pcm;rate=24000;channels=1`. Parse these parameters if you need to wrap the raw bytes into a WAV container.
 - `X-Generation-Id` — the generation ID (format `gen-tts-<timestamp>-<suffix>`), useful for tracking, debugging, and cost lookups.
 
 ### Signed URL instead of bytes (`output_delivery: "url"`)
@@ -152,7 +152,7 @@ Voices are provider-namespaced: OpenAI uses short names (`alloy`, `nova`), Voxtr
 | `model`           | yes      | TTS model slug (e.g. `openai/gpt-4o-mini-tts-2025-12-15`, `mistralai/voxtral-mini-tts-2603`).                     |
 | `input`           | yes      | The text to synthesize.                                                                                           |
 | `voice`           | yes      | Voice identifier. Look up the exact set for your model in its `voice` parameter on the speech models endpoint (see the discovery section above). Voices are provider-namespaced — e.g. `alloy` is an OpenAI voice and will not work on Voxtral or Kokoro. |
-| `response_format` | no       | `mp3`, `pcm`, or `wav` (`wav` only on models that list it in their speech `supported_parameters.response_format`, e.g. Gemini TTS and StepFun; others return `400`). Default is `pcm` (or `mp3` when `timestamp_granularities` is nonempty). **Set this explicitly** — the default is usually not what a user wants to save. |
+| `response_format` | no       | `mp3`, `pcm`, `wav`, `opus`, or `flac` (`wav`, `opus`, and `flac` only on models that list them in their speech `supported_parameters.response_format` — e.g. `wav` on Gemini TTS and StepFun, `opus`/`flac` on Inworld TTS-2; others return `400`). Default is `pcm` (or `mp3` when `timestamp_granularities` is nonempty). **Set this explicitly** — the default is usually not what a user wants to save. |
 | `output_delivery` | no       | `stream` (default) returns raw audio bytes; `url` returns JSON with a signed 24-hour download `url`, `expires_at`, and `media_type` (falls back to bytes under ZDR). |
 | `timestamp_granularities` | no | Opt-in array of `word` and/or `character`. When set, the response is JSON with timing arrays instead of raw bytes — see below. |
 | `stream_format` | no | `audio` (default) or `sse` for a `text/event-stream` of base64 audio (and timing) deltas — see above. Not combinable with `output_delivery: "url"`. |
@@ -166,6 +166,7 @@ Voices are provider-namespaced: OpenAI uses short names (`alloy`, `nova`), Voxtr
 - **`mp3`** (`audio/mpeg`) — compressed, ready to play in any audio app. Default choice for files the user will listen to or share.
 - **`pcm`** (`audio/pcm;rate=<rate>;channels=<n>`) — uncompressed raw samples. The response `Content-Type` carries the sample rate and channel count (e.g. `rate=24000;channels=1` for OpenAI TTS), which you'll need if you wrap the bytes into a WAV container. Lower latency for real-time streaming pipelines, but not directly playable on its own. Pick this only when the user explicitly wants raw audio or is piping into a streaming system.
 - **`wav`** (`audio/wav`) — uncompressed audio with a WAV header, playable as a file. Only on models whose `response_format` enum includes it (e.g. Gemini TTS, StepFun); check the speech models endpoint first.
+- **`opus`** (`audio/ogg`) — Ogg Opus, low bitrate for streaming and storage; save as `.ogg`/`.opus`. **`flac`** (`audio/flac`) — lossless compressed. Both only on models whose `response_format` enum includes them (e.g. Inworld TTS-2 / TTS-2 Flash).
 
 Match the file extension to the format — saving pcm bytes as `.mp3` produces a file no player will open, and this is the most common cause of "empty/corrupted audio" reports.
 
