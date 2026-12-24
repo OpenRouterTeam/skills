@@ -7,7 +7,7 @@ description: Transcribe speech to text using OpenRouter's speech-to-text API. Us
 
 Transcribe audio via `POST /api/v1/audio/transcriptions` using `curl`. Requires `OPENROUTER_API_KEY` (get one at https://openrouter.ai/keys). If unset, stop and ask.
 
-This skill sends JSON with base64 audio under `input_audio: { data, format }`. The endpoint also accepts OpenAI-style `multipart/form-data` (a `file` field, 25 MB cap), so the official OpenAI SDKs work with `base_url="https://openrouter.ai/api/v1"`. In multipart, repeat `keyterms[]` once per term, send `trace` as one JSON-encoded text part, and on providers that support it send `source_url` (a public http(s) URL the provider downloads) instead of `file` — exactly one of the two. Prefer base64 JSON for files past 25 MB on OpenAI and Groq models; other providers reject base64 JSON past the multipart cap.
+This skill sends JSON with base64 audio under `input_audio: { data, format }`. The endpoint also accepts OpenAI-style `multipart/form-data` (a `file` field, 25 MB cap; most providers stream larger uploads server-side and accept files up to 70 MB, while the rest return `400` past 25 MB), so the official OpenAI SDKs work with `base_url="https://openrouter.ai/api/v1"`. In multipart, repeat `keyterms[]` once per term, send `trace` as one JSON-encoded text part, and on providers that support it send `source_url` (a public http(s) URL the provider downloads) instead of `file` — exactly one of the two. Prefer base64 JSON for files past 25 MB on OpenAI and Groq models; other providers reject base64 JSON past the multipart cap.
 
 ## One call, JSON back
 
