@@ -29,5 +29,5 @@ See [SKILL.md](SKILL.md) for the full reference, including:
 - Audio format guidance (`wav`, `mp3`, `flac`, `m4a`, `ogg`, `webm`, `aac`) and avoiding format/bytes mismatch
 - Provider routing (`provider.order` / `only` / `ignore` / `allow_fallbacks`)
 - Context hints with the top-level `prompt` field (OpenAI, Azure, Groq, Together, Alibaba, AssemblyAI)
-- Provider passthrough (`provider.options.<slug>`) for provider-specific options
+- Provider passthrough (`provider.options.<slug>`) for provider-specific options, with per-endpoint `allowed_passthrough_parameters` discovery
 - Zero-dep TypeScript (`fetch`) and Python (`requests`) examples

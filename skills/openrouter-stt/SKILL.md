@@ -185,7 +185,16 @@ Provider passthrough goes under `provider.options.<slug>` and is only forwarded 
 }
 ```
 
-Options keyed by provider slug are forwarded only when that provider matches; other keys are ignored. Check each provider's upstream docs for available passthrough keys.
+Options keyed by provider slug are forwarded only when that provider matches; other keys are ignored.
+
+To see which options an endpoint accepts, read `allowed_passthrough_parameters` on its record from `GET /api/v1/models/{author}/{slug}/endpoints` (present only on transcription endpoints; key `provider.options` by the record's `tag`). The list depends on the model as well as the provider, and an empty list means no documented provider-specific options:
+
+```bash
+curl -sS "https://openrouter.ai/api/v1/models/openai/whisper-large-v3/endpoints" \
+  | jq '.data.endpoints[] | {tag, allowed_passthrough_parameters}'
+```
+
+Some providers forward only that allowlist and silently drop other keys (e.g. Deepgram: `punctuate`, `diarize`, `smart_format`, `detect_language`); others forward most fields as-is, so an unlisted option may surface as a provider error. Test any option not in the list before relying on it.
 
 ## TypeScript (fetch)
 
