@@ -11,7 +11,7 @@ Full reference for constructing and executing analytics queries against the Open
 ## Prerequisites
 
 - `OPENROUTER_API_KEY` must be set to a **management key**. Management keys are separate from regular API keys — get one at https://openrouter.ai/settings/management-keys
-- A management key with **Custom** access must be account-level (organization or personal, not workspace-scoped) and hold `analytics:read`. Grouping or filtering by `api_key_id` or `api_key_tag` also needs `api_keys:read`, and by `user` needs `org_members:read` (organization keys only); a missing grant returns 403 `Query requires <permission>`. Classifier dimensions and filters are not supported for Custom keys (403). Key hash filters and `api_key_id` labels cover only non-deleted ordinary API keys, and `workspace` values are label-resolved only when the key also holds `workspace:view`.
+- A management key with **Custom** access must be account-level (organization or personal, not workspace-scoped) and hold `analytics:read`. Grouping or filtering by `api_key_id` or `api_key_tag` also needs `api_keys:read`, and by `user` needs `org_members:read` (organization keys only); a missing grant returns 403 `Query requires <permission>`, which names the underlying permission (`api_keys:view_all` or `org_members:view`) rather than the grant. Classifier dimensions and filters are not supported for Custom keys (403). Key hash filters and `api_key_id` labels cover only non-deleted ordinary API keys, and `workspace` values are label-resolved only when the key also holds `workspace:view`.
 - A **workspace-scoped management key** with base Read Only or Read Write access also works, but reads only its own workspace (an extra `activity:view_all` grant on a Custom workspace key does not authorize analytics). A `workspace` filter naming another workspace returns 403, legacy rows with no workspace are excluded (even for the default workspace), and possible-cache metrics (`possible_cached_tokens`, `possible_cache_hit_rate`, `cache_capture_rate`) return 400.
 
 ## Query Endpoint
@@ -97,9 +97,8 @@ cd <openrouter-analytics-skill-path>/scripts && npx tsx query-analytics.ts --met
   - `user` — Clerk user ID (e.g. `user_abc123`), not the display name/email shown in results.
   - `workspace` — workspace UUID, not the workspace name shown in results.
   - `app` — numeric app ID, not the app title shown in results.
-  - `endpoint` — endpoint UUID, not the endpoint label shown in results.
   - `model` — permaslug (e.g. `openai/gpt-4o`), not the display name.
-- Other dimensions (`provider`, `origin`, `country`, `finish_reason`, `external_user`, etc.) are not enriched — filter values match what's returned in results.
+- Other dimensions (`endpoint`, `provider`, `origin`, `country`, `finish_reason`, `external_user`, etc.) are not enriched — filter values match what's returned in results.
 
 ### Order By
 
@@ -197,7 +196,7 @@ Classifier filters narrow results to generations matching specific classificatio
 
 > **Numeric types:** Count metrics (`request_count`, `tokens_*`, etc.) are returned as strings (`"1523"`). Cost and rate metrics (`total_usage`, `cache_hit_rate`, latency, throughput) are returned as numbers (`4.27`). Parse count values with `Number()` or `parseInt()` before arithmetic.
 
-> **Label resolution:** Dimensions `api_key_id`, `app`, `user`, `workspace`, and `endpoint` return human-readable labels in data rows (key names, app titles, user names, workspace names, `provider · model` plus tier, region and quantization where set for endpoints), not raw IDs. Sentinel buckets are labelled rather than returned raw: `api_key_id` `-1` → `Chatroom`, `app` `-1` → `Unknown`, and the max-UUID `workspace` sentinel → `Unattributed`. `model` is never relabelled — it stays a permaslug.
+> **Label resolution:** Dimensions `api_key_id`, `app`, `user`, and `workspace` return human-readable labels in data rows (key names, app titles, user names, workspace names), not raw IDs. `user` holds the user's name, or `null` when no name is on file, and rows grouped by `user` also carry a `user_email` field (`null` when unknown). Sentinel buckets are labelled rather than returned raw: `api_key_id` `-1` → `Chatroom`, `app` `-1` → `Unknown`, and the max-UUID `workspace` sentinel → `Unattributed`. `model` and `endpoint` are never relabelled — they stay a permaslug and an endpoint UUID.
 
 ## CLI Reference
 
