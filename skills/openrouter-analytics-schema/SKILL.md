@@ -137,9 +137,8 @@ Some dimensions have their raw IDs automatically resolved to human-readable labe
 |---|---|
 | `api_key_id` | Key name/label |
 | `app` | App title or origin URL |
-| `user` | User name or email address |
+| `user` | User name, or `null` when no name is on file. Rows also carry a `user_email` field (`null` when unknown) |
 | `workspace` | Workspace name (deleted workspaces are still named) |
-| `endpoint` | `provider · model`, plus tier, region and quantization where set (deleted endpoints are still named) |
 
 Sentinel buckets get named labels rather than raw values:
 - `api_key_id` `-1` → `Chatroom` (traffic with no API key, e.g. chatroom requests)
@@ -161,7 +160,7 @@ All other dimensions (e.g., `model`, `provider`, `country`) are returned as-is w
 - `user` — the creator user ID (for org-level queries)
 - `workspace` — workspace ID
 - `app` — application ID
-- `endpoint` — endpoint UUID (same `endpoint_id` as `GET /api/v1/activity`); results show the endpoint label, filters take the UUID
+- `endpoint` — endpoint UUID (same `endpoint_id` as `GET /api/v1/activity`); returned as is, not label-resolved
 - `api_key_tag` — API key tag; pair with `api_key_tag_key` to group by one tag key's values (keys without that tag are left out); without it each `key:value` tag is its own group and untagged keys group under `""`
 - `billed_service_tier` — service tier you were billed at (may differ from the tier that served the request)
 - `long_context` — `"true"` when a long-context price tier applied
