@@ -10,7 +10,7 @@ Full reference for constructing and executing analytics queries against the Open
 
 ## Prerequisites
 
-- `OPENROUTER_API_KEY` must be set to a **management key**. Management keys are separate from regular API keys — get one at https://openrouter.ai/settings/management-keys. Read-write and read-only management keys both work; a read-only key must belong to an organization (read-only keys on a personal account get 403).
+- `OPENROUTER_API_KEY` must be set to a **management key**. Management keys are separate from regular API keys — get one at https://openrouter.ai/settings/management-keys. Read-write and read-only management keys both work, on organization and personal accounts.
 
 ## Query Endpoint
 
@@ -323,9 +323,9 @@ Combine up to 2 dimensions for cross-tabulation:
 
 | Status | Meaning | Action |
 |---|---|---|
-| 400 | Invalid query (malformed JSON body, bad metric name, too many dimensions, invalid time range) | Check the meta endpoint for valid values. Verify time range start < end and that both timestamps include seconds. Max 2 dimensions, 20 filters. Possible-cache metrics combined with an unsupported dimension, filter, classifier, or `minute` granularity also return 400, as do request-outcome metrics (`total_request_count`, `gateway_5xx_count`, `provider_5xx_count`) mixed with any other metric, or with a dimension or filter other than `model`, `provider`, `api_key_id`, `user`, or `workspace`, or with classifier fields. |
+| 400 | Invalid query (malformed JSON body, bad metric name, too many dimensions, invalid time range) | Check the meta endpoint for valid values. Verify time range start < end and that both timestamps include seconds. Max 2 dimensions, 20 filters. Possible-cache metrics combined with an unsupported dimension, filter, classifier, or `minute` granularity also return 400, as do request-outcome metrics (`total_request_count`, `gateway_5xx_count`, `provider_5xx_count`) mixed with any other metric, or with a dimension or filter other than `model`, `provider`, `api_key_id`, `api_key_tag`, `user`, or `workspace`, or with classifier fields. |
 | 401 | Invalid or missing API key | Check `OPENROUTER_API_KEY` is set correctly |
-| 403 | Not a management key, or a read-only management key outside an organization | The key must be a provisioning/management key. Read-only management keys are accepted only on organization accounts. Create one at openrouter.ai/settings/management-keys |
+| 403 | Not a management key | The key must be a provisioning/management key. Create one at openrouter.ai/settings/management-keys |
 | 408 | Query timed out | Narrow the time range, reduce dimensions, or add filters to scan less data |
 | 429 | Rate limited (64 RPM) | Wait and retry |
 | 500 | Server error | Retry after a moment |
@@ -340,7 +340,7 @@ Usage breakdown metrics follow the same pattern: `credits_usage`, `usage_upstrea
 
 Possible-cache metrics (`possible_cached_tokens`, `possible_cache_hit_rate`, `cache_capture_rate`) always read an hourly rollup. They are limited to 31 days regardless of granularity, support only `model` and `provider` dimensions and filters, and are rejected with 400 when combined with `minute` granularity, classifier dimensions, or classifier filters.
 
-Request-outcome metrics (`total_request_count`, `gateway_5xx_count`, `provider_5xx_count`) are limited to 31 days. They combine only with each other and the `model`, `provider`, `api_key_id`, `user`, and `workspace` dimensions and filters; any other metric, dimension, filter, or classifier field returns 400 listing the incompatible fields.
+Request-outcome metrics (`total_request_count`, `gateway_5xx_count`, `provider_5xx_count`) are limited to 31 days. They combine only with each other and the `model`, `provider`, `api_key_id`, `api_key_tag`, `user`, and `workspace` dimensions and filters; any other metric, dimension, filter, or classifier field returns 400 listing the incompatible fields.
 
 `hour` granularity reads the minute materialized view, so it caps the range at 31 days even for metrics that otherwise allow 367.
 

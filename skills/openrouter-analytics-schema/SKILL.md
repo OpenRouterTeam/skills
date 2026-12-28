@@ -10,8 +10,8 @@ Discover what analytics data is available for querying. The meta endpoint return
 
 ## Prerequisites
 
-- An OpenRouter **management key**. Management keys are separate from regular API keys — get one at https://openrouter.ai/settings/management-keys. Read-write and read-only management keys both work; a read-only key must belong to an organization (read-only keys on a personal account get 403).
-- A **workspace-scoped management key** also works, but reads only its own workspace and needs the `activity:view_all` permission there. A `workspace` filter naming another workspace returns 403, legacy rows with no workspace are excluded (even for the default workspace), and possible-cache metrics (`possible_cached_tokens`, `possible_cache_hit_rate`, `cache_capture_rate`) return 400.
+- An OpenRouter **management key**. Management keys are separate from regular API keys — get one at https://openrouter.ai/settings/management-keys. Read-write and read-only management keys both work, on organization and personal accounts.
+- A **workspace-scoped management key** with base Read Only or Read Write access also works, but reads only its own workspace. A `workspace` filter naming another workspace returns 403, legacy rows with no workspace are excluded (even for the default workspace), and possible-cache metrics (`possible_cached_tokens`, `possible_cache_hit_rate`, `cache_capture_rate`) return 400.
 - Pass it via `--api-key <key>` or set the `OPENROUTER_API_KEY` environment variable
 
 ## Discovery Endpoint
@@ -118,7 +118,7 @@ All performance metrics exclude server-tool rows (web search / file-parsing char
 
 Requests rejected before routing (auth, credits, validation), requests that failed before any provider call (rate limits, spend-limit denials, budget or request-building 400s, adapter rejections, aborted requests), and response-cache hits are not counted.
 
-These three can only be combined with each other and with the `model`, `provider`, `api_key_id`, `user`, and `workspace` dimensions and filters. Mixing them with any other metric, dimension, filter, or classifier field returns 400 listing the incompatible fields.
+These three can only be combined with each other and with the `model`, `provider`, `api_key_id`, `api_key_tag`, `user`, and `workspace` dimensions and filters. Mixing them with any other metric, dimension, filter, or classifier field returns 400 listing the incompatible fields.
 
 ## Understanding Dimensions
 
@@ -287,5 +287,5 @@ Other dimensions (`provider`, `origin`, `country`, `finish_reason`, `external_us
 - Minute granularity: only available when the time window is ≤ 3 hours
 - `hour` granularity reads the minute materialized view: 31-day maximum
 - Possible-cache metrics (`possible_cached_tokens`, `possible_cache_hit_rate`, `cache_capture_rate`): 31-day maximum, `hour` or coarser granularity, and only `model`/`provider` dimensions and filters — any other dimension, filter, classifier, or `minute` granularity returns 400
-- Request-outcome metrics (`total_request_count`, `gateway_5xx_count`, `provider_5xx_count`): 31-day maximum, only combinable with each other and the `model`/`provider`/`api_key_id`/`user`/`workspace` dimensions and filters — anything else returns 400
+- Request-outcome metrics (`total_request_count`, `gateway_5xx_count`, `provider_5xx_count`): 31-day maximum, only combinable with each other and the `model`/`provider`/`api_key_id`/`api_key_tag`/`user`/`workspace` dimensions and filters — anything else returns 400
 - Rate-limited to 64 requests per minute
