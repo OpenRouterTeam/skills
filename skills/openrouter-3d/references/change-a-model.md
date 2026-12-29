@@ -27,7 +27,7 @@ Describe the result you want, not the flaw. "A short, round nub on top of the ru
 
 ## 3. Generate again
 
-1. Run `prepare-image.ts` on the edited image. Add `--keep-background` if the background is already plain, to skip the paid step.
+1. If you edited the image, run `prepare-image.ts` on it. Otherwise skip this step. Add `--keep-background` if the background is already plain, to skip the paid step.
 2. Run `generate-3d.sh` with the **same model and options as before** and a new `--output` name, so the first model is kept. Quote it, get a yes, then add `--yes`.
 3. Run `check-mesh.ts` on the new model and compare it with the first model's check image. Confirm the fix, and look for parts that got worse. The new model can also face a different way or have different proportions. In our test, a tail edit fixed the tail, but the new model came out turned partly sideways. If the direction matters, tell the user that it needs rotating in a 3D editor.
 4. Show the user both versions and the total cost, and let them choose.
