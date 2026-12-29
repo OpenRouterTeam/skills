@@ -70,7 +70,8 @@ async function shrinkTextures(doc: Document, maxSide: number): Promise<void> {
     .filter((material) => material.getAlphaMode() !== "OPAQUE").map((material) => material.getBaseColorTexture()));
   for (const texture of doc.getRoot().listTextures()) {
     const image = texture.getImage();
-    if (!image || texture.getMimeType() === "image/ktx2") continue;
+    if (!image) continue;
+    if (texture.getMimeType() === "image/ktx2") fail("this model has KTX2 textures, which the preview cannot show. Convert them to PNG or JPEG first");
     const resized = sharp(image).resize({ width: maxSide, height: maxSide, fit: "inside", withoutEnlargement: true });
     if (seeThrough.has(texture)) {
       texture.setImage(await resized.png().toBuffer()).setMimeType("image/png");
