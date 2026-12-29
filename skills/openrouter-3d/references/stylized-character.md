@@ -4,14 +4,11 @@ The 3D API cannot restyle a mesh, so change the style in the image first, then b
 
 ## 1. Quote the whole workflow
 
-Get current prices, then tell the user the total and wait for a yes:
+Get current prices, then tell the user the total and wait for a yes. The paid steps are:
 
-| Step | Price on 2026-12-29 |
-|---|---|
-| Three designs, `black-forest-labs/flux-3-1-image`, 2K, high quality | 3 × $0.045 |
-| Background removal, `recraft/remove-background` | $0.01 |
-| 3D model, `tencent/hy-3d-3.6` with `--pbr` | $1.30 |
-| **Total** | **$1.445** |
+- Three designs with `black-forest-labs/flux-3-1-image`, 2K, high quality
+- One background removal with `recraft/remove-background`
+- One 3D model with `tencent/hy-3d-3.6` and `--pbr`
 
 ```bash
 # Image prices. Get the 3D price from generate-3d.sh without --yes.
@@ -55,7 +52,7 @@ Show all three images and ask which one to build. **Do not pick for them, and do
 ## 4. Build the chosen design
 
 1. **Prepare:** `prepare-image.ts design-2.png --model tencent/hy-3d-3.6 --output design-prepared.png --yes`. Look at the result.
-2. **Quote:** run `generate-3d.sh` with `--image design-prepared.png --pbr` and no `--yes`. Ask how the model will be used, since the default has about 2 million triangles. For web or games, add `--faces 50000`. Tell the user the expected charge, and get a yes.
+2. **Quote:** run `generate-3d.sh` with `--image design-prepared.png --pbr` and no `--yes`. Ask how the model will be used, since the default has about 2 million triangles. For web or games, add `--faces 50000`. Tell the user the price, and get a yes.
 3. **Generate:** add `--yes`.
 4. **Check:** run `check-mesh.ts` and compare every tile with the chosen design, including the tail and outline.
 5. **Preview:** run `preview.ts` and give the user the HTML file and the GLB.

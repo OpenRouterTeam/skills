@@ -26,7 +26,7 @@ Look at the images side by side. All of these must match:
 
 ## 3. Prepare every view
 
-Run `prepare-image.ts` on each image. Each background removal is a separate charge of about $0.01, so quote the total. Skip it with `--keep-background` if the backgrounds are already plain.
+Run `prepare-image.ts` on each image. Each background removal is a separate charge, so quote the total. Skip it with `--keep-background` if the backgrounds are already plain.
 
 The tool scales each subject to fill the square. A long subject, such as a dog, then comes out smaller from the side than from the front. If the originals already share one scale and have plain backgrounds, use them as they are.
 
@@ -37,6 +37,6 @@ bash <skill-path>/scripts/generate-3d.sh --model tencent/hy-3d-3.6 --image front
   --view left_view=left.png --view back_view=back.png --view right_view=right.png --output model.glb
 ```
 
-Tell the user the expected charge, then add `--yes` after they agree. Extra views add $0.40 in total on this model, so a photo with views costs $1.70 instead of $1.30.
+Tell the user the base price and the extra-view surcharge from the [live guide](https://openrouter.ai/api/alpha/3d), then add `--yes` after they agree.
 
 Run `check-mesh.ts` and compare each tile with the image you sent for that side. Look for doubled features and markings on the wrong side. Then run `preview.ts`.

@@ -82,31 +82,19 @@ check_image_limits() {
   fi
 }
 
-# Print the base price and what the options add. Surcharges differ by model and
-# the model list does not include them, so the known ones are here. Check them
-# against the API guide.
+# Print the live base price and the options that can change it. The model list
+# has no surcharges, so the API guide is the source for those.
 print_quote() {
-  local views=false
-  [ "${#VIEWS[@]}" -eq 0 ] || views=true
-  jq -nr --arg model "$MODEL" --arg kind "$kind" --arg price "$PRICE" --arg format "$FORMAT" --arg faces "$FACES" --arg options "$OPTIONS" --argjson pbr "$PBR" --argjson views "$views" '
-    def usd: (. * 10000 | round) as $n
-      | ($n % 10000 + 10000 | tostring | .[1:] | sub("0{1,2}$"; "")) as $cents
-      | "$\(($n - $n % 10000) / 10000).\($cents)";
-    ($price | tonumber) as $base
-    | { "tencent/hy-3d-3.1": {pbr: ($base * 0.5), faces: ($base * 0.5), views: ($base * 0.5), stl: ($base * 0.25)},
-        "tencent/hy-3d-3.6": {pbr: 0, faces: 0, views: 0.4} }[$model] as $known
-    | [ (if $pbr then {name: "PBR", add: $known.pbr} else empty end),
-        (if $faces != "" then {name: "custom face count", add: $known.faces} else empty end),
-        (if $views then {name: "extra views", add: $known.views} else empty end),
-        (if $format == "stl" then {name: "STL output", add: $known.stl} else empty end),
-        (if $options != "" then {name: "provider options", add: null} else empty end) ] as $used
-    | [$used[] | select(.add == null) | .name] as $unknown
-    | "\($model), \($kind)-to-3D",
-      "  Base price:      \($base | usd)",
-      ($used[] | select(.add != null) | "  \(.name): +\(.add | usd)"),
-      (if $unknown == [] then "  Expected charge: \($base + ([$used[].add] | add // 0) | usd)"
-       else "  Unknown effect on price: \($unknown | join(", ")). Check the API guide" end),
-      "  The final charge is usage.cost in the finished job. It can differ from this quote."'
+  local used=""
+  if $PBR; then used="$used, PBR"; fi
+  if [ -n "$FACES" ]; then used="$used, face count"; fi
+  if [ "${#VIEWS[@]}" -gt 0 ]; then used="$used, extra views"; fi
+  if [ -n "$FORMAT" ] && [ "$FORMAT" != glb ]; then used="$used, $FORMAT output"; fi
+  if [ -n "$OPTIONS" ]; then used="$used, provider options"; fi
+  echo "$MODEL, $kind-to-3D"
+  echo "  Base price: \$$PRICE"
+  if [ -n "$used" ]; then echo "  Can change the price: ${used#, }. See the surcharges in $API"; fi
+  echo "  The final charge is usage.cost in the finished job."
 }
 
 # Write an image source to a file as a URL or data URI. Files, not arguments:

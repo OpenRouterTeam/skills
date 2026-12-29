@@ -28,7 +28,7 @@ Rigging and animation are not available. Say so before generating if the user ne
 `generate-3d.sh` and `prepare-image.ts` print a price and stop unless you pass `--yes`.
 
 1. Run without `--yes`.
-2. Tell the user the expected charge. If the script says an option's effect on the price is unknown, tell them that too. The final charge is `usage.cost` in the finished job.
+2. Tell the user the price. If the script names options that can change it, look up this model's surcharges in the [live guide](https://openrouter.ai/api/alpha/3d) and add them. If the guide does not say, tell the user that the effect is unknown. The final charge is `usage.cost` in the finished job.
 3. Add `--yes` only after the user agrees. A yes covers that one run. Ask again before a retry with new settings.
 
 ## Set up the optional tools
@@ -53,7 +53,7 @@ curl -sS https://openrouter.ai/api/alpha/3d/models \
 ```
 
 - `input_modalities`: whether the model takes text, images, or both, and its image format, byte, and pixel limits.
-- `pricing.image_request` is the base USD price from an image and `pricing.request` from text. Options can add surcharges, which differ by model.
+- `pricing.image_request` is the base USD price from an image and `pricing.request` from text. Options can add surcharges, which differ by model and are only in the live guide.
 - `supported_parameters`: the `output_format` values you can request, the `face_count` range, and whether `enable_pbr` and `images` work. `output_modalities` can list more formats than `output_format` accepts.
 
 ## Prepare the image
@@ -64,7 +64,7 @@ The mesh copies what is in the picture, including its mistakes. Use one whole su
 npx tsx prepare-image.ts /path/photo.jpg --model tencent/hy-3d-3.6 --output /path/prepared.png
 ```
 
-This removes the background (paid, about $0.01), crops to the subject, centers it on white, and fits the model's size limits. It reads the real format from the file, since extensions are often wrong. `--keep-background` skips the paid step, which suits images that already have a plain background.
+This removes the background (paid), crops to the subject, centers it on white, and fits the model's size limits. It reads the real format from the file, since extensions are often wrong. `--keep-background` skips the paid step, which suits images that already have a plain background.
 
 **Look at the result before generating.** Check for missing ears, feet, or tails, and for leftover background.
 
@@ -128,6 +128,6 @@ A job that is unfinished after 30 minutes becomes `failed` and is not charged.
 
 - [Stylized character](references/stylized-character.md)
 - [Several views](references/multi-view.md)
-- [Model quirks and surcharges](references/models.md)
+- [Model quirks](references/models.md)
 - [Live 3D API guide](https://openrouter.ai/api/alpha/3d)
 - [OpenRouter documentation](https://openrouter.ai/docs)

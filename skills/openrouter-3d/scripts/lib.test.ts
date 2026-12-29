@@ -42,23 +42,6 @@ const models = [
     supported_parameters: { face_count: { min: 10000, max: 3500000 } },
     allowed_passthrough_parameters: ["texture"],
   },
-  {
-    id: "tencent/hy-3d-3.6",
-    input_modalities: [{ type: "text" }, image],
-    pricing: { request: "1.4", image_request: "1.3" },
-    supported_parameters: {
-      face_count: { min: 3000, max: 1500000 }, output_format: { values: ["glb"] },
-      enable_pbr: { type: "boolean" }, images: { type: "boolean" },
-    },
-  },
-  {
-    id: "tencent/hy-3d-3.1",
-    input_modalities: [{ type: "text" }],
-    pricing: { request: "0.4" },
-    supported_parameters: {
-      face_count: { min: 3000, max: 1500000 }, output_format: { values: ["glb", "stl"] }, enable_pbr: { type: "boolean" },
-    },
-  },
   { id: "tencent/text", input_modalities: [{ type: "text" }], pricing: { request: "0.4" }, supported_parameters: {} },
 ];
 
@@ -85,39 +68,27 @@ async function png(name: string, width: number, height: number, padding = 0): Pr
   return path;
 }
 
-test("quotes each model's own surcharges", async () => {
+test("quotes the live base price and names the options that can change it", async () => {
   const photo = await png("photo.png", 200, 200);
-  const quote = (model: string, ...args: string[]) => {
-    const run = generate("--model", model, ...args);
+  const quote = (...args: string[]) => {
+    const run = generate("--model", "tencent/both", ...args);
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stderr, /usage\.cost/);
     assert.match(run.stderr, /Nothing submitted/);
     return run.stderr;
   };
-  const extras = ["--pbr", "--faces", "50000"];
-
-  const free = quote("tencent/hy-3d-3.6", "--image", photo, ...extras);
-  assert.match(free, /Base price: +\$1\.30\n/);
-  assert.match(free, /PBR: \+\$0\.00\n/);
-  assert.match(free, /Expected charge: \$1\.30\n/);
-
-  const views = ["--view", `back_view=${photo}`, "--view", `left_view=${photo}`];
-  assert.match(quote("tencent/hy-3d-3.6", "--image", photo, ...views, ...extras), /Expected charge: \$1\.70\n/);
-  assert.match(quote("tencent/hy-3d-3.6", "--prompt", "a boat", ...extras), /Expected charge: \$1\.40\n/);
-
-  assert.match(quote("tencent/hy-3d-3.1", "--prompt", "a boat"), /Expected charge: \$0\.40\n/);
-  assert.match(quote("tencent/hy-3d-3.1", "--prompt", "a boat", ...extras), /Expected charge: \$0\.80\n/);
-  assert.match(quote("tencent/hy-3d-3.1", "--prompt", "a boat", "--format", "stl"), /Expected charge: \$0\.50\n/);
-});
-
-test("gives no expected charge when an option's price is unknown", async () => {
-  const photo = await png("p.png", 200, 200);
-  for (const model of ["other/image", "tencent/both"]) {
-    const run = generate("--model", model, "--image", photo, "--faces", "20000");
-    assert.match(run.stderr, /Unknown effect on price: custom face count/);
-    assert.doesNotMatch(run.stderr, /Expected charge/);
-  }
-  assert.match(generate("--model", "other/image", "--image", photo).stderr, /Expected charge: \$0\.504\n/);
+  assert.match(quote("--prompt", "a boat"), /Base price: \$1\.4\n/);
+  const plain = quote("--image", photo, "--format", "glb");
+  assert.match(plain, /Base price: \$1\.3\n/);
+  assert.doesNotMatch(plain, /Can change the price/);
+  assert.match(
+    quote("--image", photo, "--view", `back_view=${photo}`, "--pbr", "--faces", "50000", "--format", "stl"),
+    /Can change the price: PBR, face count, extra views, stl output\. See the surcharges in https:/,
+  );
+  assert.match(
+    generate("--model", "other/image", "--image", photo, "--provider-options", '{"seed":{"texture":false}}').stderr,
+    /Can change the price: provider options\./,
+  );
 });
 
 test("rejects bad images before quoting", async () => {

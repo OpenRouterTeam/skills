@@ -28,6 +28,6 @@ See [SKILL.md](SKILL.md) for the full reference, including:
 - Photo to 3D, several views to 3D, and text to 3D
 - Photo to stylized character, where you choose a design before paying for 3D
 - Preparing an image: background removal, cropping, and size limits
-- Showing the price range before any paid call, resuming interrupted jobs, and verifying downloads
+- Showing the price before any paid call, resuming interrupted jobs, and verifying downloads
 - Checking the finished mesh from several angles
 - Building a single HTML preview that works offline
