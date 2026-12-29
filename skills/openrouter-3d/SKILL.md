@@ -1,6 +1,6 @@
 ---
 name: openrouter-3d
-description: "Generate textured 3D models (GLB and other mesh formats) from an image or text prompt with OpenRouter's asynchronous 3D API. Use when the user asks to turn a photo, drawing, or description into a 3D model, mesh, GLB, or game or print asset, wants a stylized 3D character from a photo, asks which 3D models OpenRouter has, has a GLB to check or preview in a browser, or needs to resume or download a 3D job."
+description: "Generate textured 3D models (GLB and other mesh formats) from an image or text prompt with OpenRouter's asynchronous 3D API. Use when the user asks to turn a photo, drawing, or description into a 3D model, mesh, GLB, or game or print asset, wants a stylized 3D character from a photo, wants to change a 3D model they generated, asks which 3D models OpenRouter has, has a GLB to check or preview in a browser, or needs to resume or download a 3D job."
 ---
 
 # OpenRouter 3D
@@ -17,6 +17,7 @@ This is an alpha API: models, prices, and parameters can change. `GET https://op
 | A cartoon, toy, or film-style character from a photo | Follow [stylized-character.md](references/stylized-character.md). The user picks a design before you pay for 3D. |
 | A description only | [Generate](#generate) with `--prompt`, check, preview |
 | Photos of the same subject from several sides | Follow [multi-view.md](references/multi-view.md) |
+| A change to a model you already made | Follow [change-a-model.md](references/change-a-model.md). Edit the 2D image, then generate again. |
 | A GLB to look at in a browser | [`preview.ts`](#check-and-preview) |
 | "Which 3D models are there?" or "What does it cost?" | [Find a model](#find-a-model) |
 | An interrupted or finished job | `generate-3d.sh --job ID` |
@@ -128,6 +129,7 @@ A job that is unfinished after 30 minutes becomes `failed` and is not charged.
 
 - [Stylized character](references/stylized-character.md)
 - [Several views](references/multi-view.md)
+- [Change a finished model](references/change-a-model.md)
 - [Model quirks](references/models.md)
 - [Live 3D API guide](https://openrouter.ai/api/alpha/3d)
 - [OpenRouter documentation](https://openrouter.ai/docs)
