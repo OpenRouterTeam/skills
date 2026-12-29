@@ -52,7 +52,9 @@ for cmd in curl jq base64; do command -v "$cmd" >/dev/null || die "$cmd is requi
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-AUTH="Authorization: Bearer $OPENROUTER_API_KEY"
+# A file, because other users on the machine can read command-line arguments.
+(umask 077 && printf 'Authorization: Bearer %s\n' "$OPENROUTER_API_KEY" >"$TMP/auth")
+AUTH="@$TMP/auth"
 
 # Check a local image against the model's limits, which come from the model list.
 # Only PNG states its size at a fixed offset; the API checks the other formats.
