@@ -33,7 +33,7 @@ Rigging and animation are not available. Say so before generating if the user ne
 
 ## Set up the optional tools
 
-`generate-3d.sh` needs no setup. The `.ts` tools need Node.js 20 or later and one install:
+`generate-3d.sh` needs no setup. The `.ts` tools need Node.js 22.12 or later and one install:
 
 ```bash
 # <skill-path> is the directory that contains this SKILL.md

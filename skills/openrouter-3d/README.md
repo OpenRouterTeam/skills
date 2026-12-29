@@ -18,7 +18,7 @@ For other install methods (Claude Code plugin marketplace, Cursor Rules, etc.) s
 
 - `OPENROUTER_API_KEY` environment variable. Get a key at [openrouter.ai/keys](https://openrouter.ai/keys).
 - `bash`, `curl`, and `jq` to generate and download models.
-- Optional: Node.js 20+ for image preparation, the mesh check, and the browser preview (`npm install` in `scripts/`). The mesh check also needs Chrome, Chromium, or Edge.
+- Optional: Node.js 22.12+ for image preparation, the mesh check, and the browser preview (`npm install` in `scripts/`). The mesh check also needs Chrome, Chromium, or Edge.
 
 ## What it covers
 

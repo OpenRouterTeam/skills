@@ -2,6 +2,9 @@
   "name": "openrouter-3d-scripts",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "test": "node --import tsx --test lib.test.ts"
   },
