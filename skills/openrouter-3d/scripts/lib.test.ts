@@ -6,6 +6,8 @@ import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Document, NodeIO } from "@gltf-transform/core";
+import { EXTMeshoptCompression } from "@gltf-transform/extensions";
+import { MeshoptEncoder } from "meshoptimizer";
 import sharp from "sharp";
 import { buildPreview, countTriangles, readGlb } from "./glb.js";
 import { detectImageFormat, fillTemplate, findChrome, imageLimits, squareLayout, subjectBox, wholeNumber } from "./lib.js";
@@ -224,6 +226,20 @@ test("counts triangles as drawn and builds an offline page", async () => {
   // assert.ok keeps a failure from printing the whole page.
   assert.ok(html.includes("The MIT License"));
   assert.ok(!/<script[^>]+src=|<link|__(TITLE|LICENSE|INFO|MODEL|SCRIPT)__/.test(html));
+});
+
+test("previews a Meshopt-compressed GLB", async () => {
+  await MeshoptEncoder.ready;
+  const path = join(dir, "meshopt.glb");
+  const packed = plainScene();
+  packed.createExtension(EXTMeshoptCompression).setRequired(true);
+  const io = new NodeIO().registerExtensions([EXTMeshoptCompression]).registerDependencies({ "meshopt.encoder": MeshoptEncoder });
+  writeFileSync(path, await io.writeBinary(packed));
+  assert.ok(readFileSync(path).includes("EXT_meshopt_compression"));
+  const { html, full } = await buildPreview(await readGlb(path), path, { maxTriangles: 1000, maxTexture: 256 });
+  assert.equal(full, 3);
+  const [, model] = html.match(/id="model"[^>]*>([^<]+)</)!;
+  assert.ok(!Buffer.from(model, "base64").includes("EXT_meshopt_compression"));
 });
 
 test("rejects a truncated GLB", async () => {

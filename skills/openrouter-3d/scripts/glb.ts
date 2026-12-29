@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Logger, NodeIO, Primitive, type Document } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from "@gltf-transform/extensions";
 import { dedup, listTextureSlots, prune, quantize, simplify, weld } from "@gltf-transform/functions";
 import { build } from "esbuild";
 import { MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
@@ -99,6 +99,8 @@ export async function buildPreview(doc: Document, path: string, options: Preview
   await simplifyTo(doc, options.maxTriangles);
   await shrinkTextures(doc, options.maxTexture);
   await doc.transform(prune(), quantize());
+  // Write plain geometry: the page has no decoder.
+  doc.disposeExtension(EXTMeshoptCompression.EXTENSION_NAME);
   const preview = countTriangles(doc);
 
   const glb = await new NodeIO().registerExtensions(ALL_EXTENSIONS).writeBinary(doc);
