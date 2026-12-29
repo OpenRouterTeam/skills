@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<!--
+__LICENSE__
+-->
+<style>
+:root { color-scheme: light dark; --bg: #e4e4e1; --fg: #222; --bar: #fffc }
+@media (prefers-color-scheme: dark) { :root { --bg: #25272a; --fg: #eee; --bar: #0008 } }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif }
+canvas { display: block; touch-action: none }
+#bar { position: fixed; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center }
+#bar > * { background: var(--bar); color: var(--fg); border: 1px solid #8886; border-radius: 8px; padding: 8px 12px; font: inherit }
+button { cursor: pointer }
+button[aria-pressed=true] { outline: 2px solid #d98a2b }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="spin" aria-pressed="true">Spin</button>
+  <button id="clay" aria-pressed="false">Clay</button>
+  <button id="wireframe" aria-pressed="false">Wireframe</button>
+  <span id="info">__INFO__ Drag to rotate, scroll or pinch to zoom.</span>
+</div>
+<script id="model" type="application/octet-stream">__MODEL__</script>
+<!-- preview.ts bundles this script with Three.js, so the page needs no network. -->
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+
+const info = document.getElementById("info");
+
+async function start() {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  document.body.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  const light = new THREE.DirectionalLight(0xffffff, 1);
+  scene.add(light, light.target);
+
+  const text = atob(document.getElementById("model").textContent);
+  const bytes = Uint8Array.from(text, (c) => c.charCodeAt(0));
+  const model = (await new GLTFLoader().parseAsync(bytes.buffer, "")).scene;
+  scene.add(model);
+
+  // Center the model and scale it to a unit sphere, whatever units it uses.
+  model.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(model, true);
+  const radius = bounds.getSize(new THREE.Vector3()).length() / 2 || 1;
+  const root = new THREE.Group();
+  root.scale.setScalar(1 / radius);
+  model.position.sub(bounds.getCenter(new THREE.Vector3()));
+  root.add(model);
+  scene.add(root);
+  const half = bounds.getSize(new THREE.Vector3()).divideScalar(2 * radius);
+
+  const parts = [];
+  model.traverse((part) => { if (part.isMesh) parts.push({ part, textured: part.material }); });
+  const clays = [false, true].map((flatShading) =>
+    new THREE.MeshStandardMaterial({ color: 0xaaaaaa, roughness: 0.75, side: THREE.DoubleSide, flatShading }));
+  const setClay = (on) => parts.forEach(({ part, textured }) => {
+    part.material = on ? clays[Number(!part.geometry.attributes.normal)] : textured;
+  });
+  const setWireframe = (on) =>
+    [...clays, ...parts.map((p) => p.textured)].forEach((material) => { material.wireframe = on; });
+
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 50);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  Object.assign(controls, { enableDamping: true, autoRotate: true, autoRotateSpeed: 1.5, minDistance: 0.4, maxDistance: 12 });
+
+  const resize = () => {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+  };
+  addEventListener("resize", resize);
+  resize();
+  const distance = 3.7 / Math.min(1, camera.aspect);
+  camera.position.set(distance * 0.3, distance * 0.2, distance * 0.93);
+
+  const draw = () => {
+    light.position.copy(camera.position).add(new THREE.Vector3(1, 2, 0));
+    renderer.render(scene, camera);
+  };
+  const toggle = (id, apply) => {
+    const button = document.getElementById(id);
+    button.onclick = () => {
+      const on = button.getAttribute("aria-pressed") !== "true";
+      button.setAttribute("aria-pressed", String(on));
+      apply(on);
+    };
+  };
+  toggle("spin", (on) => { controls.autoRotate = on; });
+  toggle("clay", setClay);
+  toggle("wireframe", setWireframe);
+  renderer.setAnimationLoop(() => { controls.update(); draw(); });
+
+  // Used by check-mesh.ts: draw fixed views into one labeled PNG.
+  const FACING = { front: 0, left: 90, back: 180, right: 270 };
+  window.renderSheet = (front, tile) => {
+    renderer.setAnimationLoop(null);
+    renderer.setPixelRatio(1);
+    renderer.setSize(tile, tile);
+    const sheet = document.createElement("canvas");
+    sheet.width = tile * 3;
+    sheet.height = tile * 2;
+    const ctx = sheet.getContext("2d");
+    ctx.fillStyle = "#d8d8d8";
+    ctx.fillRect(0, 0, sheet.width, sheet.height);
+    ctx.font = `${Math.round(tile / 26)}px sans-serif`;
+
+    const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
+    const view = (label, turn, { clay = false, close = false } = {}) => {
+      const degrees = FACING[front] + turn;
+      const angle = THREE.MathUtils.degToRad(degrees);
+      const width = degrees % 180 === 0 ? half.x : half.z;
+      let size = Math.max(width, half.y) * 1.08;
+      let y = 0;
+      if (close) {
+        // The upper half holds the face on most subjects.
+        size = Math.min(size, Math.max(half.y * 0.55, Math.min(width, half.y) * 0.4));
+        y = Math.max(0, half.y * 1.05 - size);
+      }
+      Object.assign(flat, { left: -size, right: size, top: size, bottom: -size });
+      flat.updateProjectionMatrix();
+      flat.position.set(Math.sin(angle) * 5, y, Math.cos(angle) * 5);
+      flat.lookAt(0, y, 0);
+      light.position.set(Math.sin(angle + 0.5) * 3, 3, Math.cos(angle + 0.5) * 3);
+      setClay(clay);
+      renderer.render(scene, flat);
+      const index = view.count++;
+      const [x, top] = [(index % 3) * tile, Math.floor(index / 3) * tile];
+      ctx.drawImage(renderer.domElement, x, top);
+      ctx.fillStyle = "#111";
+      ctx.fillText(label, x + tile / 40, top + tile / 20);
+      ctx.strokeStyle = "#999";
+      ctx.strokeRect(x, top, tile, tile);
+    };
+    view.count = 0;
+    view("Front", 0);
+    view("Left side", 90);
+    view("Back", 180);
+    view("Right side", 270);
+    view("Front close-up", 0, { close: true });
+    view("Front, untextured", 0, { clay: true });
+    return sheet.toDataURL("image/png");
+  };
+  document.documentElement.dataset.ready = "true";
+}
+
+start().catch((error) => {
+  info.textContent = `Could not show the model: ${error.message}`;
+  document.documentElement.dataset.ready = "error";
+  console.error(error);
+});
+</script>
+</body>
+</html>
