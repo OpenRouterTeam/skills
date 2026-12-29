@@ -222,18 +222,31 @@ done
 content=$(jq -r '.unsigned_urls[0] // empty' "$TMP/job.json")
 [ -n "$content" ] || die "job completed, but this key cannot download its file"
 size=$(jq -r '.metadata.size_bytes // empty' "$TMP/job.json")
-[ -n "$OUTPUT" ] || OUTPUT="model-$(date +%Y%m%d-%H%M%S).${FORMAT:-glb}"
 
 # Meshes run to tens of MB and a dropped connection leaves a truncated file, so
 # resume until the size matches. Each try gets a fresh signed URL, fetched
 # without the API key.
 : >"$TMP/mesh"
+type=""
 for _ in 1 2 3 4 5 6 7 8; do
   url=$(curl -fsS -o /dev/null -w '%{redirect_url}' -H "$AUTH" "$content") || { sleep 2; continue; }
-  if curl -fsS -C - -o "$TMP/mesh" "$url" && [ -z "$size" ]; then size=$(wc -c <"$TMP/mesh" | tr -d ' '); fi
+  if type=$(curl -fsS -C - -o "$TMP/mesh" -w '%{content_type}' "$url") && [ -z "$size" ]; then size=$(wc -c <"$TMP/mesh" | tr -d ' '); fi
   [ "$(wc -c <"$TMP/mesh" | tr -d ' ')" != "$size" ] || break
 done
 [ -n "$size" ] && [ "$(wc -c <"$TMP/mesh" | tr -d ' ')" = "$size" ] || die "download incomplete. Resume with --job $JOB"
+if [ -z "$OUTPUT" ]; then
+  # A resumed job does not say which format it was submitted with.
+  if [ -z "$FORMAT" ]; then
+    case "$(head -c 4 "$TMP/mesh" | tr -d '\0') $type" in
+      glTF*) FORMAT=glb ;;
+      *stl*) FORMAT=stl ;;
+      *model/obj*) FORMAT=obj ;;
+      *usdz*) FORMAT=usdz ;;
+      *) FORMAT=bin; echo "Could not tell the file format. Rename the file to match the one you requested" >&2 ;;
+    esac
+  fi
+  OUTPUT="model-$(date +%Y%m%d-%H%M%S).$FORMAT"
+fi
 mv "$TMP/mesh" "$OUTPUT"
 
 jq --arg out "$OUTPUT" '{job_id: .id, model, saved: $out, cost: .usage.cost, metadata, expires_at}' "$TMP/job.json"
