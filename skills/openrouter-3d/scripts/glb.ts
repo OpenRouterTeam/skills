@@ -17,6 +17,9 @@ export async function readGlb(path: string): Promise<Document> {
   if (bytes.readUInt32LE(8) !== bytes.length) {
     fail(`${path} is ${bytes.length} bytes but its header says ${bytes.readUInt32LE(8)}. The download was cut short`);
   }
+  if (bytes.subarray(20, 20 + bytes.readUInt32LE(12)).includes("KHR_draco_mesh_compression")) {
+    fail(`${path} has Draco-compressed geometry, which this tool cannot read. Export it without compression first`);
+  }
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder });
   try {
