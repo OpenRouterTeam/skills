@@ -93,10 +93,10 @@ cd <openrouter-analytics-skill-path>/scripts && npx tsx query-analytics.ts --met
 - `api_key_tag` filters support only `eq`, `neq`, `in`, `not_in` (other operators return 400) and are resolved to the matching API keys before the query runs; with `include_unset: true` they also match untagged keys (or keys without `api_key_tag_key`, when set).
 - `in` / `not_in` accept an optional `include_unset: true`, which also matches rows where the dimension has no value. Supported only on dimensions with an unset bucket (`api_key_id`, `app`, `user`) — otherwise the request is rejected with 400.
 - Several dimensions are **label-resolved** in query results (returned as human-readable names), but filters must use the underlying ID:
-  - `api_key_id` — numeric ID (from generation metadata) or 64-char SHA-256 hash (from `GET /api/v1/keys`). Hashes are auto-resolved to numeric IDs before querying.
+  - `api_key_id` — numeric ID (from generation metadata) or 64-char SHA-256 hash (from `GET /api/v1/keys`). Hashes are auto-resolved to numeric IDs before querying. Any other value, such as a key name, returns 400.
   - `user` — Clerk user ID (e.g. `user_abc123`), not the display name/email shown in results.
   - `workspace` — workspace UUID, not the workspace name shown in results.
-  - `app` — numeric app ID, not the app title shown in results.
+  - `app` — numeric app ID, not the app title shown in results. Non-integer values return 400.
   - `model` — permaslug (e.g. `openai/gpt-4o`), not the display name.
 - Other dimensions (`endpoint`, `provider`, `origin`, `country`, `finish_reason`, `external_user`, etc.) are not enriched — filter values match what's returned in results.
 
@@ -327,7 +327,7 @@ Combine up to 3 dimensions for cross-tabulation (the third only on rollup-served
 
 | Status | Meaning | Action |
 |---|---|---|
-| 400 | Invalid query (malformed JSON body, bad metric name, too many dimensions, invalid time range) | Check the meta endpoint for valid values. Verify time range start < end and that both timestamps include seconds. Max 3 dimensions (3 only on rollup-served metrics/dimensions/filters; the 400 names the incompatible fields), 20 filters. Possible-cache metrics combined with an unsupported dimension, filter, classifier, or `minute` granularity also return 400. |
+| 400 | Invalid query (malformed JSON body, bad metric name, too many dimensions, invalid time range, non-integer `api_key_id` or `app` filter value) | Check the meta endpoint for valid values. Verify time range start < end and that both timestamps include seconds. Max 3 dimensions (3 only on rollup-served metrics/dimensions/filters; the 400 names the incompatible fields), 20 filters. Possible-cache metrics combined with an unsupported dimension, filter, classifier, or `minute` granularity also return 400. |
 | 401 | Invalid or missing API key | Check `OPENROUTER_API_KEY` is set correctly |
 | 403 | Not a management key, a workspace-scoped key filtering on another workspace, a Custom key missing a grant (`Query requires <permission>`), or a Custom key using classifier dimensions/filters | The key must be a provisioning/management key. Create one at openrouter.ai/settings/management-keys. Workspace-scoped keys can only filter on their own workspace. Custom keys need `analytics:read`, plus `api_keys:read` for `api_key_id`/`api_key_tag` and `org_members:read` for `user`. |
 | 408 | Query ran longer than 30 seconds | Narrow the time range, reduce dimensions, or add filters to scan less data |
