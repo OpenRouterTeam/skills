@@ -174,7 +174,7 @@ Look for:
 cd <skill-path>/scripts && npx tsx get-generation.ts gen-abc123
 ```
 
-Check `total_cost` (what you were charged). `upstream_inference_prompt_cost`, `upstream_inference_completions_cost` and `upstream_inference_request_cost` split the billed cost into prompt tokens, completion tokens (both after any discount) and the endpoint's flat per-request fee (never discounted); each is `null` when not recorded, and the request fee is `null` for endpoints without one. `upstream_inference_cost` is only set for BYOK requests — what the provider charged on your own key — and is not the sum of those lines.
+Check `total_cost` (what you were charged). `upstream_inference_prompt_cost`, `upstream_inference_completions_cost` and `upstream_inference_request_cost` split the billed cost (after any discount) into prompt tokens, completion tokens and the endpoint's flat per-request fee; each is `null` when not recorded, and the request fee is `null` for endpoints without one. `upstream_inference_cost` is only set for BYOK requests — what the provider charged on your own key — and is not the sum of those lines.
 
 ### Review what was actually sent/received
 
@@ -218,7 +218,7 @@ If you have a `request_id` or `session_id` from one generation, you can find rel
 | `upstream_inference_cost` | number\|null | BYOK only: what the provider charged on your own key, in USD (`null` or `0` otherwise). Not the sum of the `upstream_inference_*_cost` lines |
 | `upstream_inference_prompt_cost` | number\|null | Billed cost of prompt tokens in USD, after any discount |
 | `upstream_inference_completions_cost` | number\|null | Billed cost of completion tokens in USD, after any discount |
-| `upstream_inference_request_cost` | number\|null | Flat per-request fee in USD (never discounted); `null` if the endpoint has none or it wasn't recorded (older generations) |
+| `upstream_inference_request_cost` | number\|null | Flat per-request fee in USD, after any discount; `null` if the endpoint has none or it wasn't recorded (older generations) |
 | `cache_discount` | number\|null | Discount from caching |
 | `billed_duration_ms` | int\|null | Billed duration in ms for duration-metered generations; `null` otherwise |
 | `latency` | number\|null | Total latency in ms |
